@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class Player : MonoBehaviour {
+public partial class Player : MonoBehaviour {
     CharacterController cc; public Camera cam; float pitch, vy, hold, step, bob, sway; public Interactable target; public float Progress { get; private set; }
     float calm, shed; bool needRelease; // calm: clique duplo ao encaixar não arranca o cabo
     Interactable pressed; public Vehicle ride; public Transform hand; readonly GameObject[] tools = new GameObject[7]; public GameObject jet; float jetTurn;
@@ -26,6 +26,7 @@ public class Player : MonoBehaviour {
         var g = Game.I;
         for (int i = 0; i < tools.Length; i++) if (tools[i]) tools[i].SetActive(i == g.tool && g.carry == 0 && !(ride && ride.kind == U.Feira));
         var slide = Slide(Time.deltaTime); if (g.Paused) { if (!ride && slide != Vector3.zero) Walk(slide); target = null; Progress = 0; hold = 0; needRelease = true; jet.SetActive(false); View(false); return; }
+        if (Dancing && DanceStep(slide)) return;
         float s = g.sensitivity, dt = Time.deltaTime;
         transform.Rotate(0, Input.GetAxisRaw("Mouse X") * s, 0); pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * s, -85, 85);
         float speed = (Input.GetKey(KeyCode.LeftShift) ? 5.4f : 3.6f) * (1 + .14f * g.Lv(U.Bota)) * (g.Coffee ? 1.35f : 1) * g.Beat * g.Stride; if (g.Lv(U.Bota) < 3 && g.Role != 3 && g.OnStain(transform.position)) speed *= .7f;
@@ -82,7 +83,7 @@ public class Player : MonoBehaviour {
     public const float Girth = .58f; Vector3 shove; float joltT = -9;
     float Jolt { get { float k = Time.time - joltT; return k > .6f ? 0 : Mathf.Sin(k * 16) * 5 * (1 - k / .6f); } }
     /// Leva um empurrão: v é o quanto anda, em metros. Quem está no andaime só balança.
-    public void Knock(Vector3 v) { v.y = 0; joltT = Time.time; hold = 0; needRelease = true; if (!(ride && ride.kind == U.Andaime)) shove = v; }
+    public void Knock(Vector3 v) { StopDance(); v.y = 0; joltT = Time.time; hold = 0; needRelease = true; if (!(ride && ride.kind == U.Andaime)) shove = v; }
     Vector3 Slide(float dt) { if (shove == Vector3.zero) return shove; var d = shove * (1 - Mathf.Exp(-7 * dt)); shove -= d; if (shove.sqrMagnitude < 1e-4f) shove = Vector3.zero; return d; }
     /// Distância no chão até outra pessoa, ou falso se ela está bem acima ou abaixo.
     bool Beside(Mate m, out Vector3 o) { o = transform.position - m.transform.position; bool near = Mathf.Abs(o.y) < 1.6f; o.y = 0; if (o.sqrMagnitude < 1e-4f) o = (Game.I.MyId > m.id ? Vector3.right : Vector3.left) * .01f; return near; }
@@ -96,12 +97,13 @@ public class Player : MonoBehaviour {
 
     // ---------- terceira pessoa (tecla B) ----------
     /// Os olhos ficam sempre na cabeça e é deles que saem a mira, as ferramentas e os cabos. A câmera ou fica junto deles ou vai para trás do ombro.
-    public Transform eye; bool third; float back; public Mate me { get; private set; } public bool Third => third;
-    public void SetThird(bool on) { third = on; back = 0; View(false); }
+    public Transform eye; bool chosen; bool third => chosen || Dancing; float back; /* chosen: a tecla B */ public bool Chosen => chosen; public Mate me { get; private set; } public bool Third => third;
+    public void SetThird(bool on) { chosen = on; back = 0; View(false); }
     void OnDestroy() { if (me) Destroy(me.gameObject); }
     public void View(bool snap) {
         if (hand.gameObject.activeSelf == third) hand.gameObject.SetActive(!third);
         if (!third) { if (me && me.gameObject.activeSelf) me.gameObject.SetActive(false); cam.transform.SetPositionAndRotation(eye.position, eye.rotation); return; }
+        if (Dancing) { DanceView(snap); return; }
         bool wide = ride; var turn = transform.rotation * Quaternion.Euler(pitch, 0, 0); var head = transform.position + Vector3.up * (ride && ride.kind == U.Bike ? 1.84f : me && me.look.small ? 1.18f : 1.62f);
         var side = head + transform.right * Sweep(head, transform.right, wide ? .7f : .55f, .2f); float room = Sweep(side, turn * Vector3.back, wide ? 3.4f : 2.4f, .17f);
         float free = wide ? room : Strands(side, turn * Vector3.back, room); clear = snap ? free : Mathf.MoveTowards(clear, free, Time.deltaTime * (free < clear ? 6 : 2)); room = Mathf.Min(room, clear);
@@ -136,7 +138,7 @@ public class Player : MonoBehaviour {
     void Body(bool show) {
         var g = Game.I; if (me && (me.nick != g.MyName || me.id != g.MyId)) { Destroy(me.gameObject); me = null; }
         if (!me) { me = Mate.Make(g.MyId, g.MyName, transform.position); me.name = "Meu boneco"; me.guide = eye; me.enabled = false; }
-        me.held = g.held; me.tool = g.tool; me.carry = g.carry; me.ride = ride; me.wet = jet.activeSelf && !g.Paused; me.Strike(g.Punch > 0); me.Pose(transform.position, transform.eulerAngles.y, pitch); if (me.gameObject.activeSelf != show) me.gameObject.SetActive(show); me.Step();
+        me.held = g.held; me.tool = g.tool; me.carry = g.carry; me.ride = ride; me.wet = jet.activeSelf && !g.Paused; me.Strike(g.Punch > 0); me.Dance(emRaw); me.Pose(transform.position, DrawYaw, DrawPitch); if (me.gameObject.activeSelf != show) me.gameObject.SetActive(show); me.Step();
     }
 
     void LateUpdate() {

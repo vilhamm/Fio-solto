@@ -1,4 +1,15 @@
-﻿FIO SOLTO - versão 0.23 (pacotes à vontade)
+﻿FIO SOLTO - versão 0.24 (emotes)
+
+NOVO NA 0.24
+- Emotes: aperte Z, escolha com o mouse ou com os números de 1 a 8. A e D trocam a página. São 24, e os amigos na sala também veem.
+  Danças: Macarena, Passinho, Robô, Passo da lua, Fio dental, Cavalinho, Samba no pé e Zumbi.
+  Memes: Dab, Seis-sete, Siiiu!, Pose T, Conta confusa, Griddy, Aura e Mão na cara.
+  Gestos: Tchau, Joinha, Palmas, Gargalhada, Choro, Flexão, Sentar e Dormir.
+- As danças têm música própria do jogo. Quem está perto ouve.
+- Perto de alguém dançando, abra a roda e aperte E para entrar no mesmo passo.
+- Andar para o emote. Com cabo ou caixa na mão, solte primeiro.
+- A vendinha agora só abre no computador dela, no pátio, com E. O Tab não abre mais a loja de longe: ele só diz onde fica o computador.
+- Para jogar com amigos, todos precisam estar na versão 0.24.
 
 NOVO NA 0.23
 - Itens que se gastam agora têm pacote na vendinha, quantas vezes você quiser, depois de desbloquear o item:
@@ -104,7 +115,7 @@ E ou clique também tiram, mas só enquanto você não tem velcro ou com uma pon
 VELCRO: com a ferramenta 7 ou a mão, segure E ou clique numa das pontas. Prende o cabo inteiro.
 Depois de comprar o velcro, cabo ligado só sai com X (ou Q e botão direito com a mão livre).
 1 a 7 ou roda do mouse: ferramentas | R: modo do ímã e da mangueira
-Tab vendinha | C central | M planta | T óculos de calor | G café | F largar veículo | Enter conversar | Esc menu
+E no computador do pátio: vendinha | Z emotes | C central | M planta | T óculos de calor | G café | F largar veículo | Enter conversar | Esc menu
 F3: liga e desliga o contador de FPS. "mín" é o momento mais lento do último meio segundo.
 
 PEDIDOS DOS VIZINHOS
@@ -126,7 +137,7 @@ Perto demais de um rack, o motor esquenta o rack.
 Ventilador: aponte as setas para os racks. Também pode ir em cima de um rack.
 Para mudar de lugar, mire na máquina, com as mãos livres, e segure E.
 
-LEVAR MAIS CABOS (Tab, balcão Uniforme)
+LEVAR MAIS CABOS (vendinha, balcão Uniforme)
 Pregador de varal: mais 1 lugar por nível, barato, para o começo.
 Cinto de ferramentas: mais 1 lugar por nível.
 Mochila de escola: mais 2 lugares por nível, e o que vai nela pesa metade.

@@ -162,8 +162,8 @@ public class Studio : MonoBehaviour {
     }
     static void Drop(RenderTexture t) { if (!t) return; t.Release(); Destroy(t); }
     void OnDestroy() { foreach (var c in cards.Values) Drop(c.tex); cards.Clear(); }
-    public static RenderTexture Shoot(string name, int id, int size = 256, bool whole = false, float turn = 0) {
-        var at = new Vector3(0, -80, 0); var m = Mate.Make(id, name, at); m.transform.rotation = Quaternion.Euler(0, turn, 0); m.Freeze(); float y = m.look.tall - (m.look.small ? Mate.Short : 0);
+    public static RenderTexture Shoot(string name, int id, int size = 256, bool whole = false, float turn = 0, int dance = 0, float when = 0) {
+        var at = new Vector3(0, -80, 0); var m = Mate.Make(id, name, at); m.transform.rotation = Quaternion.Euler(0, turn, 0); m.Freeze(); if (dance > 0) m.Act(dance, when); float y = m.look.tall - (m.look.small ? Mate.Short : 0);
         var c = new GameObject("Retrato").AddComponent<Camera>(); c.enabled = false; c.transform.position = at + (whole ? new Vector3(.75f, 1.35f, 3.3f) : new Vector3(.24f, 1.68f + y, .98f)); c.transform.LookAt(at + new Vector3(0, whole ? .93f : 1.61f + y, 0)); c.fieldOfView = whole ? 36 : 32; c.nearClipPlane = .05f; c.farClipPlane = 6; c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = Color.Lerp(m.Tint, Color.white, .55f); c.renderingPath = RenderingPath.Forward;
         void Lamp(Vector3 p, float power, Color k) { var l = new GameObject("Luz").AddComponent<Light>(); l.transform.SetParent(c.transform); l.transform.position = at + p; l.type = LightType.Point; l.range = 9; l.intensity = power; l.color = k; l.renderMode = LightRenderMode.ForcePixel; } Lamp(new Vector3(1.1f, 2.5f, 1.9f), 1.75f, new Color(1, .95f, .88f)); Lamp(new Vector3(-1.5f, 1.8f, 1.2f), .7f, new Color(.8f, .88f, 1));
         var t = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; t.Create(); c.targetTexture = t; c.Render(); c.targetTexture = null; c.gameObject.SetActive(false); m.gameObject.SetActive(false); Destroy(c.gameObject); Destroy(m.gameObject); return t;

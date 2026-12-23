@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// Outro jogador na mesma sala: o que ele carrega, onde está e o boneco dele.
-public class Mate : MonoBehaviour {
+public partial class Mate : MonoBehaviour {
     public int id; public string nick; public Link link; public List<Plug> held = new List<Plug>(); public int tool, carry, magnet; public Machine moving; public bool ctrl, wet; public Vehicle ride; public float height;
     public Vector3 goal; public float yaw, pitch; public Transform eye, guide; bool placed; /* guide: os olhos de quem joga aqui, quando o boneco é o dele */ float gait, amount, tilt; public Look look; List<Mesh> own;
     // o que já foi mandado para ele (só no computador do dono da sala)
@@ -57,7 +57,7 @@ public class Mate : MonoBehaviour {
     /// Parado de pé, para o retrato.
     public void Freeze() { enabled = false; if (psx != null) { psx.Pose(Boneco.Modo.Parado, 0, 0); psx.head.localRotation = Quaternion.identity; } else Stand(false, 1); }
     void Show() {
-        bool cart = ride && ride.kind == U.Feira; for (int i = 0; i < tools.Length; i++) if (tools[i] && tools[i].activeSelf != (i == tool && carry == 0 && !cart)) tools[i].SetActive(!tools[i].activeSelf);
+        bool cart = ride && ride.kind == U.Feira; for (int i = 0; i < tools.Length; i++) if (tools[i] && tools[i].activeSelf != (i == tool && carry == 0 && !cart && Dancing == 0)) tools[i].SetActive(!tools[i].activeSelf);
         for (int k = 1; k < 3; k++) { if (carry == k && !load[k]) { load[k] = new GameObject("Carga"); load[k].transform.SetParent(transform, false); load[k].transform.localPosition = new Vector3(0, look.small ? .30f : .62f, look.small ? .60f : .72f); World.Model(load[k].transform, k, false); } if (load[k] && load[k].activeSelf != (carry == k)) load[k].SetActive(carry == k); }
     }
     /// Posição nova que chegou pela rede.
@@ -71,7 +71,7 @@ public class Mate : MonoBehaviour {
     public void Step() {
         float dt = Time.deltaTime, f = guide ? 1 : 1 - Mathf.Exp(-dt * 16); var was = transform.position; transform.position = Vector3.Lerp(was, goal, f); transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, yaw, 0), f); tilt = Mathf.Lerp(tilt, pitch, f); eye.localRotation = guide ? guide.localRotation : Quaternion.Euler(tilt, 0, 0);
         bool bike = ride && ride.kind == U.Bike; eye.localPosition = new Vector3(0, Gaze, 0); if (!guide) Carry(); Show(); if (jet.activeSelf != wet) jet.SetActive(wet); if (wet) { float len = Up.JetLen[Game.I.Lv(U.Jato)]; if (Physics.Raycast(eye.position, eye.forward, out var w, len, Player.Mask, QueryTriggerInteraction.Ignore)) len = w.distance; jet.transform.localScale = new Vector3(1, 1, len); }
-        var d = transform.position - was; d.y = 0; float v = dt > 0 ? d.magnitude / dt : 0; gait += d.magnitude * (bike ? 2.2f : 3.4f); amount = Mathf.Lerp(amount, Mathf.Clamp01(v / 2.4f), 1 - Mathf.Exp(-dt * 9)); int way = v < .05f || Vector3.Dot(d, transform.forward) >= -.2f * d.magnitude ? 1 : -1; if (psx != null) PsxStep(bike, way); else Stand(bike, way);
+        var d = transform.position - was; d.y = 0; float v = dt > 0 ? d.magnitude / dt : 0; gait += d.magnitude * (bike ? 2.2f : 3.4f); amount = Mathf.Lerp(amount, Mathf.Clamp01(v / 2.4f), 1 - Mathf.Exp(-dt * 9)); int way = v < .05f || Vector3.Dot(d, transform.forward) >= -.2f * d.magnitude ? 1 : -1; if (Dancing > 0) DanceStep(); else if (psx != null) PsxStep(bike, way); else Stand(bike, way);
     }
     void Stand(bool bike, int way) {
         bool low = look.small; float up = look.tall + (bike ? (low ? .78f : .2f) : Mathf.Abs(Mathf.Cos(gait)) * .02f * amount - .02f); body.localPosition = new Vector3(0, up, 0); body.localRotation = Quaternion.Euler(bike ? 12 : 4 * amount, 0, 0); head.localPosition = new Vector3(0, (low ? .635f : 1.54f) + up, bike ? .2f : .02f * amount); head.localRotation = Quaternion.Euler(Mathf.Clamp(tilt, -45, 40), 0, 0);
@@ -138,5 +138,5 @@ public partial class Game {
         if (pages > 1) { if (Tag2(new Rect(b.x + 20, b.y + 384, 110, 36), "« antes", Tinta, friendPage > 0)) friendPage--; T(new Rect(b.x + 140, b.y + 384, b.width - 280, 36), (friendPage + 1) + " de " + pages, 25, Tinta, TextAnchor.MiddleCenter, 3); if (Tag2(new Rect(b.xMax - 130, b.y + 384, 110, 36), "mais »", Tinta, friendPage < pages - 1)) friendPage++; }
         T(new Rect(b.x + 24, b.y + 426, b.width - 48, 84), "Bolinha verde: está com o jogo aberto. Os outros precisam abrir antes de aceitar.", 24, Tinta, TextAnchor.MiddleLeft, 3);
     }
-    void Nicks() { float k = Screen.height / H; foreach (var m in mates) { var q = player.cam.WorldToScreenPoint(m.transform.position + Vector3.up * m.Tag); if (q.z < .7f || q.z > 60) continue; float x = q.x / k, y = H - q.y / k; int f = Mathf.RoundToInt(Mathf.Lerp(30, 19, q.z / 16)); if (Role9(m.id) != "") Ts(new Rect(x - 150, y + f * .32f, 300, 26), Role9(m.id), Mathf.RoundToInt(f * .66f), Creme, TextAnchor.MiddleCenter, 0, new Color(0, 0, 0, .85f)); Ts(new Rect(x - 150, y - 20, 300, 40), m.nick, f, Color.Lerp(m.Tint, Color.white, .45f), TextAnchor.MiddleCenter, 1, new Color(0, 0, 0, .85f)); Balloon(x, y - 24, q.z, m.said, m.saidT); } if (player.Third && player.me) { var q = player.cam.WorldToScreenPoint(player.me.transform.position + Vector3.up * player.me.Tag); if (q.z > .7f) Balloon(q.x / k, H - q.y / k - 4, q.z, mySaid, mySaidT); } }
+    void Nicks() { float k = Screen.height / H; foreach (var m in mates) { var q = player.cam.WorldToScreenPoint(m.transform.position + Vector3.up * m.Tag); if (q.z < .7f || q.z > 60) continue; float x = q.x / k, y = H - q.y / k; int f = Mathf.RoundToInt(Mathf.Lerp(30, 19, q.z / 16)); float over = y; if (m.Dancing > Emote.PerPage) { var foot = player.cam.WorldToScreenPoint(m.transform.position + Vector3.down * .15f); if (foot.z > .7f) { x = foot.x / k; y = Mathf.Min(H - foot.y / k, H - 190); } } /* quem faz meme ou gesto tem falas na cabeça: o nome vai para os pés */ if (Role9(m.id) != "") Ts(new Rect(x - 150, y + f * .32f, 300, 26), Role9(m.id), Mathf.RoundToInt(f * .66f), Creme, TextAnchor.MiddleCenter, 0, new Color(0, 0, 0, .85f)); Ts(new Rect(x - 150, y - 20, 300, 40), m.nick, f, Color.Lerp(m.Tint, Color.white, .45f), TextAnchor.MiddleCenter, 1, new Color(0, 0, 0, .85f)); Balloon(q.x / k, over - 24, q.z, m.said, m.saidT); } if (player.Third && player.me) { var q = player.cam.WorldToScreenPoint(player.me.transform.position + Vector3.up * player.me.Tag); if (q.z > .7f) Balloon(q.x / k, H - q.y / k - 4, q.z, mySaid, mySaidT); } foreach (var m in Dancers()) Words(m); }
 }

@@ -11,9 +11,11 @@ public partial class Game {
         if (Input.GetKeyDown(KeyCode.F4) && (screen == Screen2.None || screen == Screen2.Menu || screen == Screen2.Psx)) { PsxPanel(); return; }
         if (screen == Screen2.Psx && Input.GetKeyDown(KeyCode.Escape)) { PsxPanel(); return; }
         if (screen == Screen2.Chat) { if (!Input.GetKey(KeyCode.Return) && !Input.GetKey(KeyCode.KeypadEnter)) chatArm = true; if (Input.GetKeyDown(KeyCode.Escape)) { typing = ""; CloseChat(); } return; }
+        if (screen == Screen2.Emote) { if (Input.GetKeyDown(KeyCode.Escape)) Open(Screen2.None); else if (Input.GetKeyDown(KeyCode.Z)) { if (emLast > 0) PlayEmote(emLast); else Open(Screen2.None); } else EmoteKeys(); return; }
+        if (screen == Screen2.None && Input.GetKeyDown(KeyCode.Z)) { Wheel(); return; }
         if (screen == Screen2.None && Time.frameCount > chatFrame + 1 && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) { OpenChat(); return; }
         if (Input.GetKeyDown(KeyCode.Escape) && Time.frameCount > chatFrame + 1) Open(screen == Screen2.None || screen == Screen2.Room ? Screen2.Menu : Screen2.None);
-        else if (Input.GetKeyDown(KeyCode.Tab) && (screen == Screen2.None || screen == Screen2.Shop)) Open(screen == Screen2.Shop ? Screen2.None : Screen2.Shop);
+        else if (Input.GetKeyDown(KeyCode.Tab) && (screen == Screen2.None || screen == Screen2.Shop)) TabKey();
         else if (Input.GetKeyDown(KeyCode.C) && (screen == Screen2.None || screen == Screen2.Console)) Open(screen == Screen2.Console ? Screen2.None : Screen2.Console);
         else if (Input.GetKeyDown(KeyCode.N) && (screen == Screen2.None || screen == Screen2.Turno)) Open(screen == Screen2.Turno ? Screen2.None : Screen2.Turno);
         else if (screen == Screen2.Turno) { for (int i = 1; i < 5; i++) if (Input.GetKeyDown(KeyCode.Alpha0 + i)) PickRole(i); }
@@ -23,7 +25,7 @@ public partial class Game {
     }
 
     /// Tecla B: troca entre ver pelos olhos e ver o próprio boneco por trás.
-    void Swap3() { player.SetThird(!player.Third); if (!test) PlayerPrefs.SetInt("terceira", player.Third ? 1 : 0); Sound(player.Third ? 620 : 520, .06f); Say(player.Third ? "Terceira pessoa. B volta para a primeira." : "Primeira pessoa."); }
+    void Swap3() { player.SetThird(!player.Chosen); if (!test) PlayerPrefs.SetInt("terceira", player.Chosen ? 1 : 0); Sound(player.Chosen ? 620 : 520, .06f); Say(player.Chosen ? "Terceira pessoa. B volta para a primeira." : "Primeira pessoa."); }
 
     // ---------- nó: acerte a zona ----------
     // três nós: simples (E na zona), dois lados (A à esquerda, D à direita) e preso (segure E e solte na zona)
