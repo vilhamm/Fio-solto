@@ -28,7 +28,7 @@ public class Up {
         // Uniforme: o que vai no corpo
         A(U.Bota, 0, 0, 0, "Bota de borracha", U.Bota, 0, X(60 * K, 5.5, 6), "Passo mais rápido e pulo mais alto. No nível 3, mancha de óleo não atrasa mais.", l => Pc(l * 14) + " de velocidade" + (l > 2 ? ", firme no óleo" : ""));
         A(U.Bike, 0, 1, 0, "Bicicleta da entrega", U.Bota, 2, X(260 * M, 24, 2), "Fica no pátio. A cestinha leva mais pontas enquanto você pedala. F larga.", l => l == 0 ? "a pé" : N(Pedal[l]) + " m/s, +" + 2 * l + " pontas");
-        A(U.Cafe, 0, 2, 0, "Garrafa de café", U.Cafe, 0, X(900 * K, 11, 4), "[G] toma um gole: pés 35% mais rápidos e mãos também. Depois a garrafa passa outro.", l => l == 0 ? "sem café" : Game.CoffeeLen(l) + " s de pique, novo gole em " + Game.CoffeeWait(l) + " s");
+        A(U.Cafe, 0, 2, 0, "Garrafa de café", U.Cafe, 0, X(900 * K, 11, 4), "[G] toma um gole: pés 35% mais rápidos e mãos também. Depois a garrafa passa outro, ou compre goles à vontade.", l => l == 0 ? "sem café" : Game.CoffeeLen(l) + " s de pique, novo gole em " + Game.CoffeeWait(l) + " s");
         A(U.Luva, 0, 0, 1, "Luva de pedreiro", U.Luva, 0, X(210 * K, 6.5, 6), "As pontas e o cabo arrastado pesam menos.", l => "peso −" + l * 12 + "%");
         A(U.Cinto, 0, 1, 1, "Cinto de ferramentas", U.Luva, 1, X(3.5 * M, 13, 6), "Mais um lugar para pendurar pontas.", l => (1 + l) + (l == 0 ? " ponta" : " pontas"));
         A(U.Par, 0, 2, 1, "Par casado", U.Cinto, 3, X(85 * G, 1, 1), "Segure as duas pontas do mesmo cabo. O par ocupa um lugar só.", l => l == 0 ? "uma ponta por cabo" : "as duas pontas contam como uma");
@@ -38,7 +38,7 @@ public class Up {
         A(U.Mochila, 0, 2, 2, "Mochila de escola", U.Cinto, 2, X(150 * M, 13, 4), "Mais dois lugares por nível, nas costas. O que vai na mochila pesa metade.", l => l == 0 ? "sem mochila" : "+" + 2 * l + " lugares");
         A(U.Elastico, 0, 3, 2, "Elástico de dinheiro", U.Mochila, 1, X(900 * M, 9, 4), "Junta pontas que vão para o mesmo rack. O maço ocupa um lugar só.", l => l == 0 ? "sem maço" : "maço de " + Loop[l] + (l > 3 ? ", basta ser a mesma sala" : ", mesmo rack"));
         A(U.Croche, 0, 0, 3, "Paciência de crochê", U.Croche, 0, X(2.2 * M, 7, 5), "Nós mais fáceis, e parte dos cabos do monte já sai sem nó.", l => "zona " + Pc(l * 20) + ", nós −" + l * 15 + "%");
-        A(U.Grafite, 0, 1, 3, "Grafite em pó", U.Croche, 1, X(42 * M, 12, 3), "Um sopro solta um nó. A vendinha enche de graça e cada rack completo devolve um pouco.", l => l == 0 ? "sem grafite" : 5 * l + " sopros, +" + l + " por rack completo");
+        A(U.Grafite, 0, 1, 3, "Grafite em pó", U.Croche, 1, X(42 * M, 12, 3), "Um sopro solta um nó. O computador enche de graça, rack completo devolve um pouco, e há pacotes à vontade.", l => l == 0 ? "sem grafite" : 5 * l + " sopros, +" + l + " por rack completo");
         A(U.Olho, 0, 1, 4, "Olho de vizinha", U.Croche, 2, X(28 * M, 30, 2), "Nada escapa: veja quais cabos têm nó antes de puxar.", l => l == 0 ? "só ao puxar" : l == 1 ? "nós brilham de perto" : "nós brilham de longe");
         A(U.Radinho, 0, 2, 3, "Radinho de pilha", U.Radinho, 0, X(35 * M, 16, 4), "Toca enquanto o embalo dura. No ritmo, o pé anda mais.", l => l == 0 ? "sem música" : Pc(l * 5) + " de velocidade no embalo");
         A(U.Cinta, 0, 0, 2, "Cinta de carregador", U.Luva, 3, X(320 * M, 22, 3), "Segura as costas: pontas pesam menos e máquina no colo quase não atrasa.", l => l == 0 ? "sem cinta" : "peso −" + l * 8 + "%, com máquina anda a " + (80 + l * 7 > 100 ? 100 : 80 + l * 7) + "%");
@@ -51,7 +51,7 @@ public class Up {
         A(U.Alicate, 1, 1, 1, "Alicate de ponta nova", U.Maleta, 2, X(6.5 * G, 8, 3), "Troca o conector de um cabo ligado. Envia mais e gasta mais luz.", l => global::Cable.Cats[l] + (l == 0 ? "" : ": " + Pc((global::Cable.CatRate[l] - 1) * 100)));
         A(U.Ferro, 1, 2, 1, "Balança do ferro-velho", U.Alicate, 1, X(11 * G, 6, 3), "Conector velho vira bytes na balança do pátio.", l => l == 0 ? "sucata sem uso" : ScrapSec[l] + " s de sinal por peça");
         A(U.Jato, 1, 3, 1, "Mangueira de pressão", U.Jato, 0, X(2.8 * M, 12, 3), "Lava de longe. [R] gira o jato.", l => l == 0 ? "só o pano" : "alcance " + N(JetLen[l]) + " m, força ×" + N(JetForce[l]));
-        A(U.Velcro, 1, 0, 2, "Rolo de velcro", U.Velcro, 0, X(120 * K, 14, 3), "Cabo preso esquenta menos, e rack todo preso rende 5% a mais.", l => l == 0 ? "sem velcro" : Ties[l] + " tiras, " + N(TieSec[l]) + " s cada");
+        A(U.Velcro, 1, 0, 2, "Rolo de velcro", U.Velcro, 0, X(120 * K, 14, 3), "Cabo preso esquenta menos, e rack todo preso rende 5% a mais. Compre tiras à vontade.", l => l == 0 ? "sem velcro" : Ties[l] + " tiras, " + N(TieSec[l]) + " s cada");
         A(U.Chicote, 1, 1, 2, "Chicote de cabos", U.Velcro, 1, X(1.4 * M, 500, 2), "Prende os cabos em conjunto, como chicote de carro.", l => l == 0 ? "um cabo por vez" : l == 1 ? "o rack inteiro de uma vez" : "cabo ligado já se prende sozinho");
         A(U.Oculos, 1, 3, 2, "Óculos de calor", U.Oculos, 0, X(95 * M, 20, 2), "[T] mostra a temperatura dos racks, até através das paredes.", l => l == 0 ? "sem óculos" : l == 1 ? "temperatura de agora" : "agora e para onde ela vai");
         A(U.Vaga, 1, 0, 3, "Vaga-lume", U.Vaga, 0, X(350 * K, 60, 3), "Acende a porta certa da ponta na sua mão.", l => new[] { "apagado", "moldura na porta", "moldura e farol no rack", "coluna de luz no rack" }[l]);
@@ -64,10 +64,10 @@ public class Up {
         A(U.Sinal, 2, 0, 0, "Sinal encorpado", U.Sinal, 0, X(1.2 * M, 7.5, 10), "Cada cabo envia mais.", l => Pc(l * 18) + " por cabo");
         A(U.Embalo, 2, 1, 0, "Embalo", U.Sinal, 1, X(24 * M, 13, 4), "Cada encaixe seguido dá 2%. Quando você para, o embalo esfria aos poucos.", l => "até +" + (12 + 6 * l) + "%, espera " + (12 + 4 * l) + " s");
         A(U.Capricho, 2, 1, 1, "Rack nota 10", U.Sinal, 2, X(55 * M, 10, 5), "Bônus para rack cheio, todo preso, frio e sem poeira. O capricho paga.", l => l == 0 ? "sem bônus" : Pc(l * 8) + " no rack nota 10");
-        A(U.Ar, 2, 0, 2, "Ventilador no gelo", U.Ar, 0, X(5 * M, 2.8, 23), "Dois por compra, na área de entrega. Ponha onde quiser: a eficiência aparece antes de soltar.", l => l * 2 + " ventiladores");
+        A(U.Ar, 2, 0, 2, "Ventilador no gelo", U.Ar, 0, X(5 * M, 2.8, 23), "Dois por compra, na área de entrega. Ponha onde quiser. Depois do último nível, compre à vontade.", l => l * 2 + " ventiladores");
         A(U.Serpentina, 2, 1, 2, "Serpentina gelada", U.Ar, 1, X(900 * M, 8, 4), "O gelo dura e todo ventilador refresca mais.", l => Pc(l * 40) + " de frio");
         A(U.Cortina, 2, 2, 2, "Cortina de açougue", U.Serpentina, 1, X(18 * G, 3.5, 4), "Tiras de plástico nas bocas do corredor: seguram o frio e a poeira.", l => Pc(l * 12) + " de frio, poeira −" + l * 15 + "%");
-        A(U.Caixa, 2, 0, 3, "Gerador", U.Caixa, 0, X(6.5 * M, 3.1, 16), "Três por compra, na área de entrega. Perto do quadro da sala o cabo é curto e perde menos.", l => l * 3 + " geradores");
+        A(U.Caixa, 2, 0, 3, "Gerador", U.Caixa, 0, X(6.5 * M, 3.1, 16), "Três por compra, na área de entrega. Ponha perto do quadro. Depois do último nível, compre à vontade.", l => l * 3 + " geradores");
         A(U.Reforco, 2, 1, 3, "Fio grosso", U.Caixa, 1, X(75 * M, 15, 3), "Reforce cada gerador com a maleta. A conta de luz também cai.", l => Sector.UnitKw[l] + " kW por gerador, conta de " + (15 - 3 * l) + "%");
         A(U.Antena, 2, 2, 0, "Antena com palha de aço", U.Embalo, 2, Y(40 * G, 4, 6), "Rack completo pega melhor: o bônus dele cresce.", l => "rack completo " + Pc(8 + l * 3));
         A(U.Torre, 2, 3, 0, "Torre no morro", U.Antena, 3, Y(1.8 * T, 1.55, 14), "O bairro inteiro rende mais. Cada andar custa caro.", l => l == 0 ? "sem torre" : l + (l == 1 ? " andar, " : " andares, ") + Pc(l * 6) + " em tudo");

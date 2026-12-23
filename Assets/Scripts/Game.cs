@@ -9,7 +9,7 @@ public enum Screen2 { None, Menu, Shop, Console, Win, Knot, Repair, Room, Psx, C
 [Serializable] public class RackSave { public bool broken, ac, full; public int damage; }
 [Serializable] public class SectorSave { public List<int> units = new List<int>(); public bool tripped, lamp; }
 [Serializable] public class SaveData {
-    public double bytes, total; public float time; public int[] up = new int[64]; public int goal, help, ties, sprays, unitStock, acStock, scrap, peak; public bool won; public int fmt, orders, days, dayBest; public Order order; public List<MachineSave> machines = new List<MachineSave>(); public List<int> parcels = new List<int>();
+    public double bytes, total; public float time; public int[] up = new int[64]; public int goal, help, ties, sprays, sips, unitStock, acStock, scrap, peak; public bool won; public int fmt, orders, days, dayBest; public Order order; public List<MachineSave> machines = new List<MachineSave>(); public List<int> parcels = new List<int>();
     public List<CableSave> cables = new List<CableSave>(); public List<RackSave> racks = new List<RackSave>(); public List<SectorSave> sectors = new List<SectorSave>(); public List<float> dust = new List<float>();
 }
 
@@ -159,7 +159,7 @@ public partial class Game : MonoBehaviour {
     }
     float FlowLen => 12 + 4 * Lv(U.Embalo);
     public static int CoffeeLen(int l) => 15 + 10 * l; public static int CoffeeWait(int l) => 140 - 15 * l; public bool Coffee => coffeeT > 0;
-    void Sip() { if (!Has(U.Cafe)) Buzz("A garrafa de café está na vendinha."); else if (coffeeCd > 0) Buzz("Passando outro café: " + Mathf.CeilToInt(coffeeCd) + " s."); else { coffeeT = CoffeeLen(Lv(U.Cafe)); coffeeCd = CoffeeWait(Lv(U.Cafe)); Sound(520, .25f); Say("Café coado. Agora vai."); } }
+    void Sip() { if (!Has(U.Cafe)) Buzz("A garrafa de café está na vendinha."); else if (coffeeCd > 0 && !Coffee && data.sips > 0) { data.sips--; if (Guest) Ask('s'); coffeeT = CoffeeLen(Lv(U.Cafe)); Sound(520, .25f); Say("Gole extra. " + (data.sips == 1 ? "Resta 1." : "Restam " + data.sips + ".")); } else if (coffeeCd > 0) Buzz("Passando outro café: " + Mathf.CeilToInt(coffeeCd) + " s."); else { coffeeT = CoffeeLen(Lv(U.Cafe)); coffeeCd = CoffeeWait(Lv(U.Cafe)); Sound(520, .25f); Say("Café coado. Agora vai."); } }
     /// Horário nobre: de tempos em tempos um setor aceso rende o dobro.
     void Prime(float dt) {
         if (prime >= 0) { if ((primeT -= dt) <= 0 || !sectors[prime].On) { prime = -1; primeIn = 240 - 40 * Lv(U.Radio); Recount(); } return; }
@@ -181,7 +181,7 @@ public partial class Game : MonoBehaviour {
     void DarkHouse(int i) { if (i >= 0 && i < World.houses.Count) World.houses[i].sharedMaterial = World.Mat(new Color(.03f, .04f, .06f), .7f); }
     void LightHouse(int i) { if (i >= 0 && i < World.houses.Count) World.houses[i].sharedMaterial = World.Mat(new Color(.9f, .7f, .3f), .3f, i % 4 == 3 ? new Color(1.2f, 1.9f, 2.6f) : new Color(3.4f, 2f, .7f)); }
     public void TieAt(Port p) {
-        if (data.ties <= 0) { Buzz("Acabou o velcro. Pegue outro rolo no computador da vendinha."); return; }
+        if (data.ties <= 0) { Buzz("Acabou o velcro. Compre mais tiras na vendinha [Tab], ou encha de graça no computador."); return; }
         var l = new List<Cable>(); if (Has(U.Chicote)) { foreach (var q in p.rack.ports) if (q.plug && q.plug.cable.done && !q.plug.cable.tied && !l.Contains(q.plug.cable)) l.Add(q.plug.cable); } else l.Add(p.plug.cable);
         int n = 0; foreach (var c in l) if (data.ties > 0) { data.ties--; c.TieUp(); n++; } Sound(740, .06f); Say(n > 1 ? n + " cabos presos. Todos continuam ligados." : "Preso nas duas pontas. O cabo continua ligado."); foreach (var c in l) if (c.tied) OrderTied(c); Changed();
     }
@@ -212,7 +212,7 @@ public partial class Game : MonoBehaviour {
             var l = cables.FindAll(c => !c.loose && c.heap == heap && (tool == 3 || c.sector == magnet)); l.Sort((a, b) => b.order.CompareTo(a.order)); int n = Mathf.Min(l.Count, RakeCount); if (n == 0) { Buzz(tool == 4 ? "Nenhum cabo da " + World.Room[magnet] + " neste monte." : "Este monte acabou."); return; }
             Vector3 dir = cam.position - World.piles[heap].at; dir.y = 0; dir.Normalize(); for (int i = 0; i < n; i++) l[i].Fling(Quaternion.Euler(0, (i - (n - 1) / 2f) * 22, 0) * dir * 5f); Settle(); Sound(tool == 3 ? 160 : 110, .25f); Say(n + (n == 1 ? " cabo puxado." : " cabos puxados."));
         } else if (tool == 5 && click) {
-            if (data.sprays <= 0) { Buzz("Acabou o grafite. A vendinha enche de graça."); return; } Plug best = null; float bd = 9; foreach (var h in Physics.SphereCastAll(ray, .15f, 4, Player.Mask, QueryTriggerInteraction.Collide)) { var p = h.collider.GetComponent<Plug>(); if (p && p.cable.knots > 0 && h.distance < bd) { bd = h.distance; best = p; } }
+            if (data.sprays <= 0) { Buzz("Acabou o grafite. Compre mais na vendinha [Tab], ou encha de graça no computador."); return; } Plug best = null; float bd = 9; foreach (var h in Physics.SphereCastAll(ray, .15f, 4, Player.Mask, QueryTriggerInteraction.Collide)) { var p = h.collider.GetComponent<Plug>(); if (p && p.cable.knots > 0 && h.distance < bd) { bd = h.distance; best = p; } }
             if (!best) { Buzz("Mire na ponta de um cabo com nó."); return; } data.sprays--; if (--best.cable.knots <= 0) best.cable.Untangle(); Sound(1500, .15f, .12f); Say(best.cable.knots > 0 ? "Falta mais um nó." : "Nó solto.");
         }
     }

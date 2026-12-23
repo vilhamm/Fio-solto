@@ -1,4 +1,12 @@
-﻿FIO SOLTO - versão 0.22 (funções e emergências)
+﻿FIO SOLTO - versão 0.23 (pacotes à vontade)
+
+NOVO NA 0.23
+- Itens que se gastam agora têm pacote na vendinha, quantas vezes você quiser, depois de desbloquear o item:
+  Velcro: +100 tiras. Grafite: +10 sopros. Café: +3 goles, para tomar sem esperar a garrafa.
+- Gerador (+3) e ventilador (+2): depois do último nível, continuam à venda sem limite, sempre pelo preço do último nível.
+- Comprar mais não encarece o pacote. O preço de velcro, grafite e café acompanha o sinal do bairro.
+- O computador da vendinha continua enchendo velcro e grafite de graça, sem jogar fora o que você comprou.
+- Para jogar com amigos, todos precisam estar na versão 0.23.
 
 NOVO NA 0.22
 - Funções: aperte N e escolha a sua. Dá para trocar durante a partida, e jogar sem função continua valendo.

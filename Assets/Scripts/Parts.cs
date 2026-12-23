@@ -48,7 +48,7 @@ public class Port : Interactable {
     public void Show() { int s = State; led.enabled = s != 0 || rack.near; if (s == shown) return; shown = s; led.sharedMaterial = World.Led(s); }
     /// O que o toque faz agora: 0 ligar, 1 prender, 2 trocar conector, 3 tirar, 4 nada.
     public int Mode => !plug ? 0 : Tie ? 1 : Crimp ? 2 : Pull ? 3 : 4;
-    public override string Prompt => Safe ? "Tirar o cabo " + Label + (plug.cable.tied ? "   ·   já preso com velcro" : "   ·   falta ligar a outra ponta") : Pull ? "Tirar o cabo " + Label : plug ? (Tie ? (Game.I.data.ties > 0 ? "Prender o cabo " + Label : "Sem velcro: rolo grátis na vendinha") : "Trocar o conector " + Label + " para " + Cable.Cats[Game.I.Lv(U.Alicate)]) + "   ·   X tira o cabo"
+    public override string Prompt => Safe ? "Tirar o cabo " + Label + (plug.cable.tied ? "   ·   já preso com velcro" : "   ·   falta ligar a outra ponta") : Pull ? "Tirar o cabo " + Label : plug ? (Tie ? (Game.I.data.ties > 0 ? "Prender o cabo " + Label : "Sem velcro: compre mais na vendinha") : "Trocar o conector " + Label + " para " + Cable.Cats[Game.I.Lv(U.Alicate)]) + "   ·   X tira o cabo"
         : rack.broken ? "Rack " + rack.Letter + " com defeito" : Game.I.held.Exists(h => h.target == this) ? "Encaixar em " + Label : "Porta " + Label;
     public override void Use() { if (!plug) Game.I.TryConnect(this); else if (Tie) Game.I.TieAt(this); else if (Crimp) Game.I.Crimp(plug.cable); else if (Pull) Game.I.Detach(this); }
 }
