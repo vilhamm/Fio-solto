@@ -54,7 +54,7 @@ public class Block {
 public static partial class World {
     public static readonly List<Block> hard = new List<Block>();
     /// Junta tudo que segura cabo: as paredes e racks já conhecidos e cada móvel com corpo.
-    static void Harden() {
+    public static void Harden() {
         hard.Clear(); Physics.SyncTransforms(); foreach (var s in solids) hard.Add(new Block(s));
         foreach (var k in Root.GetComponentsInChildren<BoxCollider>()) {
             if (k.isTrigger || k.GetComponentInParent<Vehicle>() || k.GetComponentInParent<Machine>()) continue; var n = new Block(k); if (n.b.max.y < .05f || n.b.size.magnitude < .12f) continue;

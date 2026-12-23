@@ -14,7 +14,7 @@ public class Arm : MonoBehaviour {
     void Place() { car.position = new Vector3(at.x, World.RailY, at.z); claw.position = at; float h = Mathf.Max(.05f, World.RailY - at.y); pole.position = new Vector3(at.x, at.y + h / 2, at.z); pole.localScale = new Vector3(1, h, 1); }
     bool Fits(Plug p) => p && p.parked && !p.port && !p.held && !p.target.rack.broken;
     /// Vai por cima dos racks: sobe, anda e desce.
-    bool Go(Vector3 to, float step) { const float top = World.RailY - .5f; bool there = Mathf.Abs(at.x - to.x) + Mathf.Abs(at.z - to.z) < .02f; var mid = there ? to : at.y < top - .02f ? new Vector3(at.x, top, at.z) : new Vector3(to.x, top, to.z); at = Vector3.MoveTowards(at, mid, step); return there && (at - to).sqrMagnitude < .0004f; }
+    bool Go(Vector3 to, float step) { const float top = World.RailY - .5f; bool there = Mathf.Abs(at.x - to.x) + Mathf.Abs(at.z - to.z) < .02f; var mid = there ? to : at.y < top - .02f ? new Vector3(at.x, top, at.z) : World.Via(new Vector3(at.x, top, at.z), new Vector3(to.x, top, to.z)); at = Vector3.MoveTowards(at, mid, step); return there && (at - to).sqrMagnitude < .0004f; }
     void Update() {
         int lv = Game.I.Lv(U.Zeca); bool on = lv > 0; foreach (var r in new[] { car, pole, claw }) if (r.gameObject.activeSelf != on) r.gameObject.SetActive(on); if (!on || Game.I.Frozen) return; if (Game.I.Guest) { at = Vector3.Lerp(at, Game.I.armAt, 1 - Mathf.Exp(-Time.deltaTime * 14)); Place(); return; }
         float dt = Time.deltaTime; if (wait > 0) { wait -= dt; return; }
@@ -37,7 +37,7 @@ public class Sweeper : MonoBehaviour {
     }
     void Update() {
         int lv = Game.I.Lv(U.Rodolfo); bool on = lv > 0; if (body.gameObject.activeSelf != on) body.gameObject.SetActive(on); if (!on || Game.I.Frozen) return; if (Game.I.Guest) { brush.Rotate(0, Time.deltaTime * 400, 0); float f = 1 - Mathf.Exp(-Time.deltaTime * 14); transform.SetPositionAndRotation(Vector3.Lerp(transform.position, Game.I.sweepAt, f), Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, Game.I.sweepYaw, 0), f)); return; } float dt = Time.deltaTime; brush.Rotate(0, dt * 400, 0);
-        if (!job) { float best = .3f; foreach (var d in Game.I.dust) { if (d.rack && !Game.I.sectors[d.rack.sector].open) continue; float v = d.amount - Vector3.Distance(d.transform.position, transform.position) * .006f; if (v > best) { best = v; job = d; } } if (!job) return; clean = 0; i = 1; var to = job.rack ? job.rack.transform.TransformPoint(-.45f, 0, -.8f) : job.transform.position; path = World.Path(transform.position, to); }
+        if (!job) { float best = .3f; foreach (var d in Game.I.dust) { if (d.rack ? !Game.I.sectors[d.rack.sector].open : d.transform.position.x > World.HX && !Portao.Aberto) continue; float v = d.amount - Vector3.Distance(d.transform.position, transform.position) * .006f; if (v > best) { best = v; job = d; } } if (!job) return; clean = 0; i = 1; var to = job.rack ? job.rack.transform.TransformPoint(-.45f, 0, -.8f) : job.transform.position; path = World.Path(transform.position, to); }
         if (i < path.Count) { var t = path[i]; t.y = 0; var d = t - transform.position; float step = (1.3f + .7f * lv) * dt; if (d.magnitude <= step) { transform.position = t; i++; } else { transform.position += d.normalized * step; transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), dt * 6); } return; }
         if (job.amount <= .15f) { job = null; return; } Game.I.Clean(job, dt * .2f * lv); if (job.amount <= .15f) job = null;
     }

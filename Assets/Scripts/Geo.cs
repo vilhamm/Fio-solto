@@ -89,18 +89,18 @@ public static class Geo {
 
     /// Reparte os triângulos compridos perto do galpão: a luz por vértice e a textura torta do PS1 precisam de vértices por perto.
     public static void Fine(Mesh m, float max) {
-        var v = new List<Vector3>(); m.GetVertices(v); bool far = true; foreach (var p in v) if (Mathf.Abs(p.x) < 31 && Mathf.Abs(p.z) < 25 && p.y < 9) { far = false; break; } if (far) return;
-        var n = new List<Vector3>(); m.GetNormals(n); var u = new List<Vector2>(); m.GetUVs(0, u); bool uv = u.Count == v.Count; var t = new List<int>(m.triangles); float q = max * max; int first = v.Count;
+        var v = new List<Vector3>(); m.GetVertices(v); bool far = true; foreach (var p in v) if (p.x > -31 && p.x < World.OX + 31 && Mathf.Abs(p.z) < 25 && p.y < 9) { far = false; break; } if (far) return;
+        var n = new List<Vector3>(); m.GetNormals(n); var u = new List<Vector2>(); m.GetUVs(0, u); bool uv = u.Count == v.Count; var w = new List<Vector4>(); m.GetTangents(w); bool tg = w.Count == v.Count; var t = new List<int>(m.triangles); float q = max * max; int first = v.Count;
         for (int pass = 0; pass < 14; pass++) {
             var mid = new Dictionary<long, int>(); var o = new List<int>(t.Count * 2); bool cut = false;
-            int Half(int a, int b) { long k = a < b ? (long)a << 32 | (uint)b : (long)b << 32 | (uint)a; if (mid.TryGetValue(k, out int i)) return i; i = v.Count; v.Add((v[a] + v[b]) / 2); n.Add((n[a] + n[b]).normalized); if (uv) u.Add((u[a] + u[b]) / 2); return mid[k] = i; }
+            int Half(int a, int b) { long k = a < b ? (long)a << 32 | (uint)b : (long)b << 32 | (uint)a; if (mid.TryGetValue(k, out int i)) return i; i = v.Count; v.Add((v[a] + v[b]) / 2); n.Add((n[a] + n[b]).normalized); if (uv) u.Add((u[a] + u[b]) / 2); if (tg) { Vector3 x = ((Vector3)w[a] + (Vector3)w[b]).normalized; w.Add(new Vector4(x.x, x.y, x.z, w[a].w)); } return mid[k] = i; }
             for (int i = 0; i < t.Count; i += 3) {
                 int a = t[i], b = t[i + 1], c = t[i + 2]; float ab = (v[a] - v[b]).sqrMagnitude, bc = (v[b] - v[c]).sqrMagnitude, ca = (v[c] - v[a]).sqrMagnitude, g = Mathf.Max(ab, Mathf.Max(bc, ca)); if (g <= q * 2.01f) { o.Add(a); o.Add(b); o.Add(c); continue; }
                 cut = true; if (g == bc) { int s = a; a = b; b = c; c = s; } else if (g == ca) { int s = c; c = b; b = a; a = s; } int h = Half(a, b); o.Add(a); o.Add(h); o.Add(c); o.Add(h); o.Add(b); o.Add(c);
             }
             t = o; if (!cut) break;
         }
-        if (v.Count == first) return; m.Clear(); m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(n); if (uv) m.SetUVs(0, u); m.SetTriangles(t, 0);
+        if (v.Count == first) return; m.Clear(); m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(n); if (uv) m.SetUVs(0, u); if (tg) m.SetTangents(w); m.SetTriangles(t, 0); // sem a tangente o relevo do piso ficava preto no estilo normal
     }
 
     public static void Textures() {

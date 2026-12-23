@@ -6,8 +6,8 @@ public static partial class World {
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
     static Font font; static Material textMat; static readonly List<GameObject> stat = new List<GameObject>(); static bool fix;
     public static readonly List<Renderer> houses = new List<Renderer>(); public static readonly List<Bounds> solids = new List<Bounds>(); public static readonly List<Light> lamps = new List<Light>();
-    public static Transform Root; public static ReflectionProbe probe;
-    public const float RailY = 5.6f, TrayY = 3.25f, Bay = 11.6f, HX = 30, HZ = 24, HY = 12f, YardZ = -8;
+    public static Transform Root; public static ReflectionProbe probe, probe2;
+    public const float RailY = 5.6f, TrayY = 3.25f, Bay = 11.6f, HX = 30, HZ = 24, HY = 12f, YardZ = -8, OX = 60.3f; public const int Halls = 2; static Vector3 Off(int h) => new Vector3(h * OX, 0, 0); // o segundo galpão fica colado a leste do primeiro
     public static readonly Color LampGlow = new Color(6.2f, 5.3f, 4.2f), TubeGlow = new Color(4.4f, 4.1f, 3.6f);
     public static readonly List<ReflectionProbe> roomProbes = new List<ReflectionProbe>(); public static readonly List<Material> fans = new List<Material>();
     // porta: 0 vazia, 1 uma ponta, 2 cabo ligado, 3 errada, 4 é aqui, 5 ligada sem energia
@@ -15,7 +15,8 @@ public static partial class World {
     public static readonly Color[] LedLight = { Color.black, new Color(1, .6f, .14f), new Color(.2f, 1, .45f), new Color(1, .12f, .06f), new Color(.55f, .85f, 1), Color.black };
     public static Material Led(int s) => Mat(new Color(.05f, .055f, .06f), .8f, ledGlow[s], 0, s == 2 ? 7 : 0);
     static readonly Color Steel = new Color(.36f, .39f, .43f), Dark = new Color(.045f, .05f, .06f), Navy = new Color(.06f, .13f, .2f), Yel = new Color(.9f, .55f, .05f), Wood = new Color(.34f, .19f, .09f);
-    public static readonly Color[] SecCol = { new Color(1f, .33f, .06f), new Color(.05f, .55f, .95f), new Color(.98f, .72f, .06f), new Color(.72f, .18f, .85f), new Color(.15f, .75f, .32f), new Color(1f, .22f, .5f), new Color(.08f, .8f, .74f), new Color(.62f, .72f, .86f) };
+    public static readonly Color[] SecCol = { new Color(1f, .33f, .06f), new Color(.05f, .55f, .95f), new Color(.98f, .72f, .06f), new Color(.72f, .18f, .85f), new Color(.15f, .75f, .32f), new Color(1f, .22f, .5f), new Color(.08f, .8f, .74f), new Color(.62f, .72f, .86f),
+        new Color(.6f, .95f, .1f), new Color(.95f, .1f, .12f), new Color(.28f, .3f, 1f), new Color(1f, .82f, .35f), new Color(.05f, .7f, .5f), new Color(.45f, .82f, 1f), new Color(.9f, .2f, .75f), new Color(.85f, .45f, .2f) };
 
     // tipos: 0 liso, 1 concreto, 2 parede, 3 piso perfurado, 4 metal escovado, 5 telha, 6 faixa de perigo
     public static Material Mat(Color c, float gloss = .3f, Color? glow = null, float metal = 0, int kind = 0) => Get("FioLit", c, gloss, glow, metal, kind);
@@ -45,7 +46,7 @@ public static partial class World {
 
     /// Mantém o cabo dentro do galpão e por cima dos móveis.
     public static Vector3 Clamp(Vector3 v, float r, List<Bounds> list, List<Pile> hills = null) {
-        v.x = Mathf.Clamp(v.x, -HX + r, HX - r); v.z = Mathf.Clamp(v.z, -HZ + r, HZ - r); if (v.y < r) v.y = r;
+        v.x = Side(v, r); v.z = Mathf.Clamp(v.z, -HZ + r, HZ - r); if (v.y < r) v.y = r;
         foreach (var h in hills ?? piles) { if (h.single) continue; float mx = v.x - h.at.x, mz = v.z - h.at.z, q = mx * mx + mz * mz; if (q < h.R * h.R) { float top = h.Y(Mathf.Sqrt(q)) * h.k + r; if (v.y < top) v.y = top; } }
         foreach (var b in list) {
             Vector3 lo = b.min, hi = b.max; if (v.x < lo.x - r || v.x > hi.x + r || v.z < lo.z - r || v.z > hi.z + r || v.y > hi.y + r || v.y < lo.y - r) continue;
@@ -55,12 +56,18 @@ public static partial class World {
         return v;
     }
 
+    /// Limites de leste a oeste, com a parede do meio e a passagem do portão entre os dois galpões.
+    static float Side(Vector3 v, float r) {
+        float x = Mathf.Clamp(v.x, -HX + r, HX + OX - r); if (x <= HX - r || x >= HX + (Portao.Aberto ? .3f + r : 2)) return x;
+        if (Portao.Aberto && Mathf.Abs(v.z - Street) < Portao.Meia - r * .5f && v.y < Portao.Vao) return x; return !Portao.Aberto || x < HX + .15f ? HX - r : HX + .3f + r;
+    }
+
     public static float[] Far(float tiny, float small) { var f = new float[32]; f[8] = tiny; f[9] = small; return f; }
     public static void Build(Game g) {
         houses.Clear(); solids.Clear(); mats.Clear(); Psx.Clear(); stat.Clear(); g.aisles.Clear(); lamps.Clear(); roomProbes.Clear(); fans.Clear(); foreach (var b in blocks) Object.Destroy(b); blocks.Clear(); font = null; fix = true; Geo.Textures(); Root = new GameObject("Galpao").transform; var R = Root;
-        Hall(R); Hill(R);
-        Walls(R); for (int s = 0; s < Rooms; s++) MakeSector(g, s);
-        Streets(R); Yard(g, R); Piles(R); Grid(); Harden(); MakeCables(g); Stains(g, R); Lights(R);
+        // um galpão inteiro de cada vez, para os números de tudo o que já existia não mudarem
+        for (int h = 0; h < Halls; h++) { if (h > 0) { R = new GameObject("Bairro novo").transform; R.SetParent(Root, false); R.localPosition = Off(h); } Hall(R, h); if (h == 0) Hill(R); else Hill2(R); Walls(R, h); for (int s = h * 8; s < h * 8 + 8; s++) MakeSector(g, s); Streets(R, h); if (h == 0) Yard0(g, R); else Yard2(g, R); Piles(Root, h); Stains(g, R, h); Lights(R, h); }
+        R = Root; Portao.Make(R); Grid(); Harden(); for (int h = 0; h < Halls; h++) MakeCables(g, h);
         fix = false; Physics.SyncTransforms(); foreach (var o in stat) if (o.TryGetComponent<MeshRenderer>(out var mr) && !o.GetComponent<Collider>()) { float big = mr.bounds.size.magnitude; if (big < .9f) o.layer = big < .35f ? 8 : 9; } // miudezas somem de longe
         Merge(R); foreach (var l in lamps) l.layerShadowCullDistances = Far(9, 16);
     }
@@ -70,7 +77,7 @@ public static partial class World {
         var groups = new Dictionary<(Material, int, UnityEngine.Rendering.ShadowCastingMode, int, int), List<CombineInstance>>();
         foreach (var o in stat) {
             if (!o || !o.TryGetComponent<MeshRenderer>(out var mr) || !o.TryGetComponent<MeshFilter>(out var mf)) continue; float c = o.layer == 8 ? 3.25f : 6.5f; var p = mr.bounds.center; bool big = mr.bounds.size.magnitude > 14;
-            var key = (mr.sharedMaterial, o.layer, mr.shadowCastingMode, big ? 999 : Mathf.FloorToInt(p.x / c), big ? 999 : Mathf.FloorToInt(p.z / c)); if (!groups.TryGetValue(key, out var l)) groups[key] = l = new List<CombineInstance>();
+            var key = (mr.sharedMaterial, o.layer, mr.shadowCastingMode, big ? p.x < HX + .15f ? 999 : 1999 : Mathf.FloorToInt(p.x / c), big ? 999 : Mathf.FloorToInt(p.z / c)); if (!groups.TryGetValue(key, out var l)) groups[key] = l = new List<CombineInstance>();
             l.Add(new CombineInstance { mesh = mf.sharedMesh, transform = R.worldToLocalMatrix * o.transform.localToWorldMatrix }); Object.DestroyImmediate(mr); Object.DestroyImmediate(mf);
         }
         foreach (var g in groups) { var m = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; m.CombineMeshes(g.Value.ToArray()); Geo.Fine(m, 2); m.RecalculateBounds(); m.UploadMeshData(true); var o = new GameObject("Bloco"); o.layer = g.Key.Item2; o.transform.SetParent(R, false); o.AddComponent<MeshFilter>().sharedMesh = m; var mr = o.AddComponent<MeshRenderer>(); mr.sharedMaterial = g.Key.Item1; mr.shadowCastingMode = g.Key.Item3; blocks.Add(m); }
@@ -78,10 +85,14 @@ public static partial class World {
     }
     static readonly List<Mesh> blocks = new List<Mesh>();
 
-    static void Hall(Transform R) {
-        Material conc = Mat(new Color(.30f, .295f, .285f), .55f, null, 0, 1), wall = Mat(new Color(.46f, .45f, .43f), .12f, null, 0, 2), low = Mat(new Color(.10f, .15f, .17f), .4f, null, 0, 2), beam = Mat(new Color(.17f, .18f, .19f), .45f, null, .5f, 0), roof = Mat(new Color(.24f, .27f, .31f), .3f, null, .3f, 5), pipe = Mat(new Color(.5f, .54f, .6f), .6f, null, .8f, 4), red = Mat(new Color(.6f, .07f, .04f), .5f), haz = Mat(Yel, .4f, null, 0, 6);
-        Box(R, new Vector3(0, -.1f, 0), new Vector3(2 * HX, .2f, 2 * HZ), conc, true, 0.001f); Box(R, new Vector3(0, HY + .1f, 0), new Vector3(2 * HX + 1, .2f, 2 * HZ + 1), roof);
-        foreach (int s in new[] { -1, 1 }) { Box(R, new Vector3(s * (HX + .15f), HY / 2, 0), new Vector3(.3f, HY, 2 * HZ + .6f), wall); Box(R, new Vector3(s * (HX - .01f), .7f, 0), new Vector3(.04f, 1.4f, 2 * HZ), low, false); Box(R, new Vector3(s * (HX - .02f), 1.42f, 0), new Vector3(.06f, .05f, 2 * HZ), Mat(Yel, .4f), false); }
+    static void Hall(Transform R, int hall) {
+        bool nv = hall > 0; Material conc = Mat(nv ? new Color(.34f, .285f, .245f) : new Color(.30f, .295f, .285f), .55f, null, 0, 1), wall = Mat(nv ? new Color(.50f, .33f, .25f) : new Color(.46f, .45f, .43f), .12f, null, 0, 2), low = Mat(nv ? new Color(.17f, .075f, .06f) : new Color(.10f, .15f, .17f), .4f, null, 0, 2), beam = Mat(new Color(.17f, .18f, .19f), .45f, null, .5f, 0), roof = Mat(nv ? new Color(.31f, .26f, .22f) : new Color(.24f, .27f, .31f), .3f, null, .3f, 5), pipe = Mat(new Color(.5f, .54f, .6f), .6f, null, .8f, 4), red = Mat(new Color(.6f, .07f, .04f), .5f), haz = Mat(Yel, .4f, null, 0, 6);
+        Box(R, new Vector3(0, -.1f, 0), new Vector3(2 * HX, .2f, 2 * HZ), conc, true, 0.001f); Box(R, new Vector3(nv ? .35f : 0, HY + .1f, 0), new Vector3(2 * HX + (nv ? .3f : 1), .2f, 2 * HZ + 1), roof);
+        int mid = nv ? -1 : 1; // lado da parede que os dois galpões dividem: o primeiro faz a parede, cada um pinta o seu lado
+        float dA = Street - Portao.Meia, dB = Street + Portao.Meia; void Cut(float x, float y, float w, float h, float ends, Material m, bool col) { foreach (var (a, b) in new[] { (-HZ - ends, dA), (dB, HZ + ends) }) { var o = Box(R, new Vector3(x, y, (a + b) / 2), new Vector3(w, h, b - a), m, col); if (col) solids.Add(new Bounds(new Vector3(x, y, (a + b) / 2), new Vector3(.08f, h, b - a))); } }
+        Cut(mid * (HX - .01f), .7f, .04f, 1.4f, 0, low, false); Cut(mid * (HX - .02f), 1.42f, .06f, .05f, 0, Mat(Yel, .4f), false);
+        if (!nv) { Cut(HX + .15f, HY / 2, .3f, HY, .3f, wall, true); Box(R, new Vector3(HX + .15f, 9.05f, Street), new Vector3(.3f, HY - 6.1f, dB - dA), wall); }
+        foreach (int s in new[] { -mid }) { Box(R, new Vector3(s * (HX + .15f), HY / 2, 0), new Vector3(.3f, HY, 2 * HZ + .6f), wall); Box(R, new Vector3(s * (HX - .01f), .7f, 0), new Vector3(.04f, 1.4f, 2 * HZ), low, false); Box(R, new Vector3(s * (HX - .02f), 1.42f, 0), new Vector3(.06f, .05f, 2 * HZ), Mat(Yel, .4f), false); }
         // fundo com cinco janelões altos
         Box(R, new Vector3(0, 1.75f, HZ + .15f), new Vector3(2 * HX, 3.5f, .3f), wall); Box(R, new Vector3(0, 10.75f, HZ + .15f), new Vector3(2 * HX, 2.5f, .3f), wall); Box(R, new Vector3(0, .7f, HZ - .01f), new Vector3(2 * HX, 1.4f, .04f), low, false);
         for (int i = 0; i <= 5; i++) { bool e = i == 0 || i == 5; float x = (i - 2.5f) * Bay; Box(R, new Vector3(e ? Mathf.Sign(x) * 29f : x, 6.5f, HZ + .15f), new Vector3(e ? 2.4f : 2f, 6f, .3f), wall); }
@@ -89,20 +100,24 @@ public static partial class World {
         // frente com o portão
         foreach (int s in new[] { -1, 1 }) { Box(R, new Vector3(s * 18f, HY / 2, -HZ - .15f), new Vector3(24, HY, .3f), wall); Box(R, new Vector3(s * 6.1f, 2.9f, -HZ + .1f), new Vector3(.3f, 5.8f, .3f), haz); }
         Box(R, new Vector3(0, 8.8f, -HZ - .15f), new Vector3(12.2f, 6.4f, .3f), wall); Box(R, new Vector3(0, 2.8f, -HZ - .1f), new Vector3(12, 5.6f, .12f), Mat(new Color(.42f, .46f, .5f), .45f, null, .5f, 5)); Box(R, new Vector3(0, .25f, -HZ + .02f), new Vector3(12, .5f, .06f), haz, false);
-        Text("FIO SOLTO", R, new Vector3(0, 8.6f, -HZ + .06f), Quaternion.Euler(0, 180, 0), 1.7f, new Color(.85f, .93f, 1f)); Text("CENTRAL DE LIGAÇÕES DO BAIRRO", R, new Vector3(0, 7.2f, -HZ + .06f), Quaternion.Euler(0, 180, 0), .42f, new Color(.6f, .72f, .8f));
+        Text(nv ? "BAIRRO NOVO" : "FIO SOLTO", R, new Vector3(0, 8.6f, -HZ + .06f), Quaternion.Euler(0, 180, 0), 1.7f, new Color(.85f, .93f, 1f)); Text(nv ? "PUXADINHO OFICIAL DA CENTRAL" : "CENTRAL DE LIGAÇÕES DO BAIRRO", R, new Vector3(0, 7.2f, -HZ + .06f), Quaternion.Euler(0, 180, 0), .42f, new Color(.6f, .72f, .8f));
         // colunas e treliças altas, sem coluna no meio do monte
         for (int i = 0; i <= 5; i++) {
-            float x = (i - 2.5f) * Bay; foreach (float z in new[] { -HZ + .3f, FrontS, FrontS + RoomD, FrontN, HZ - .3f }) { Box(R, new Vector3(x, HY / 2, z), new Vector3(.12f, HY, .4f), beam); foreach (int s in new[] { -1, 1 }) Box(R, new Vector3(x, HY / 2, z + s * .2f), new Vector3(.42f, HY, .04f), beam, false); if (Mathf.Abs(z) < 20) { solids.Add(new Bounds(new Vector3(x, HY / 2, z), new Vector3(.42f, HY, .46f))); Box(R, new Vector3(x, .6f, z), new Vector3(.5f, 1.2f, .54f), haz, false); } }
+            float x = (i - 2.5f) * Bay; foreach (float z in new[] { -HZ + .3f, FrontS, FrontS + RoomD, FrontN, HZ - .3f }) { Box(R, new Vector3(x, HY / 2, z), new Vector3(.12f, HY, .4f), beam); foreach (int s in new[] { -1, 1 }) Box(R, new Vector3(x, HY / 2, z + s * .2f), new Vector3(.42f, HY, .04f), beam, false); if (Mathf.Abs(z) < 20) { solids.Add(new Bounds(R.position + new Vector3(x, HY / 2, z), new Vector3(.42f, HY, .46f))); Box(R, new Vector3(x, .6f, z), new Vector3(.5f, 1.2f, .54f), haz, false); } }
             Box(R, new Vector3(x, 10.3f, 0), new Vector3(.18f, .18f, 2 * HZ), beam, false); Box(R, new Vector3(x, 11.8f, 0), new Vector3(.22f, .22f, 2 * HZ), beam, false);
             for (int k = 0; k < 16; k++) { float z = -HZ + k * 3; Cyl(R, new Vector3(x, k % 2 == 0 ? 10.35f : 11.7f, z), new Vector3(x, k % 2 == 0 ? 11.7f : 10.35f, z + 3), .04f, beam); }
         }
         for (int k = 0; k < 11; k++) Box(R, new Vector3(0, 11.85f, -20 + k * 4), new Vector3(2 * HX, .16f, .12f), beam, false);
         // dutos de ar frio e canos
         foreach (float z in new[] { -13.5f, 4.6f }) { Cyl(R, new Vector3(-29, 9.2f, z), new Vector3(29, 9.2f, z), .5f, pipe); for (int k = 0; k < 15; k++) Cyl(R, new Vector3(-26.7f + k * 3.8f, 9.2f, z), new Vector3(-26.62f + k * 3.8f, 9.2f, z), .55f, pipe); for (int k = 0; k < 6; k++) Box(R, new Vector3(-20.8f + k * 8.3f, 8.66f, z), new Vector3(.8f, .18f, .55f), pipe, false); }
-        float wx = HX - .2f; Cyl(R, new Vector3(-wx, 3, -HZ + .5f), new Vector3(-wx, 3, HZ - .5f), .07f, red); Cyl(R, new Vector3(-wx, 3.25f, -HZ + .5f), new Vector3(-wx, 3.25f, HZ - .5f), .05f, pipe); Cyl(R, new Vector3(wx, 3.4f, -HZ + .5f), new Vector3(wx, 3.4f, HZ - .5f), .09f, pipe);
-        for (int k = 0; k < 10; k++) Cyl(R, new Vector3(-wx, 0, -20 + k * 4.5f), new Vector3(-wx, 3.2f, -20 + k * 4.5f), .035f, pipe);
+        float wx = HX - .2f; void Along(float x, float y, float rad, Material m, float gap, float over) { // na parede do meio o cano sobe e passa por cima do portão
+            if (x * mid < 0) { Cyl(R, new Vector3(x, y, -HZ + .5f), new Vector3(x, y, HZ - .5f), rad, m); return; }
+            foreach (int e in new[] { -1, 1 }) { float z = Street + e * (Portao.Meia + gap); Cyl(R, new Vector3(x, y, e * (HZ - .5f)), new Vector3(x, y, z), rad, m); Cyl(R, new Vector3(x, y - rad, z), new Vector3(x, over + rad, z), rad, m); } Cyl(R, new Vector3(x, over, dA - gap), new Vector3(x, over, dB + gap), rad, m);
+        }
+        Along(-wx, 3, .07f, red, .5f, 6.55f); Along(-wx, 3.25f, .05f, pipe, .3f, 6.35f); Along(wx, 3.4f, .09f, pipe, .4f, 6.4f);
+        for (int k = 0; k < 10; k++) if (!nv || k != 6) Cyl(R, new Vector3(-wx, 0, -20 + k * 4.5f), new Vector3(-wx, 3.2f, -20 + k * 4.5f), .035f, pipe);
         // faixas de luz nas paredes laterais
-        foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 7; k++) { var p = new Vector3(s * (HX - .08f), 5.4f, -19 + k * 6.2f); Box(R, p, new Vector3(.1f, .16f, 2.4f), Mat(Dark, .3f), false); Box(R, p + new Vector3(-s * .06f, 0, 0), new Vector3(.02f, .07f, 2.3f), Mat(Color.black, .3f, new Color(2.5f, 2f, 1.4f)), false, .004f); }
+        foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 7; k++) if (s != mid || k != 4) { var p = new Vector3(s * (HX - .08f), 5.4f, -19 + k * 6.2f); Box(R, p, new Vector3(.1f, .16f, 2.4f), Mat(Dark, .3f), false); Box(R, p + new Vector3(-s * .06f, 0, 0), new Vector3(.02f, .07f, 2.3f), Mat(Color.black, .3f, new Color(2.5f, 2f, 1.4f)), false, .004f); }
     }
 
     static void Hill(Transform R) {
@@ -130,13 +145,13 @@ public static partial class World {
         return b;
     }
 
-    static void Lights(Transform R) {
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.36f, .37f, .39f); RenderSettings.ambientEquatorColor = new Color(.30f, .30f, .30f); RenderSettings.ambientGroundColor = new Color(.225f, .215f, .20f);
+    static void Lights(Transform R, int h) {
+        if (h == 0) { RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.36f, .37f, .39f); RenderSettings.ambientEquatorColor = new Color(.30f, .30f, .30f); RenderSettings.ambientGroundColor = new Color(.225f, .215f, .20f); }
         var cool = new Color(1f, .92f, .8f); LampAt(R, new Vector3(5.5f, 4.6f, -11 + YardZ), new Color(1, .82f, .62f), 3.4f, 95, out _, out _); foreach (float x in new[] { -19f, -7f, 6f, 18f }) LampAt(R, new Vector3(x, 6.6f, -13.6f), cool, 4.2f, 110, out _, out _);
         // luz rebatida do pátio e das ruas, sem sombra
         foreach (var p in new[] { new Vector3(-16, 4.2f, -18), new Vector3(-4, 4.2f, -18.5f), new Vector3(10, 4.2f, -18), new Vector3(22, 4.2f, -17), new Vector3(0, 3.6f, -3), new Vector3(-17, 3.8f, 7), new Vector3(0, 3.8f, 7), new Vector3(17, 3.8f, 7), new Vector3(0, 3.6f, 18) }) { var f = new GameObject("Luz rebatida").AddComponent<Light>(); f.transform.SetParent(R, false); f.transform.localPosition = p; f.type = LightType.Point; f.range = 12; f.intensity = .75f; f.color = new Color(1, .84f, .66f); f.shadows = LightShadows.None; }
-        var moon = new GameObject("Lua").AddComponent<Light>(); moon.transform.SetParent(R, false); moon.type = LightType.Directional; moon.intensity = .6f; moon.color = new Color(.55f, .68f, 1f); moon.transform.rotation = Quaternion.Euler(24, 168, 0); moon.shadows = LightShadows.Soft;
-        probe = new GameObject("Reflexo").AddComponent<ReflectionProbe>(); probe.transform.SetParent(R, false); probe.transform.localPosition = new Vector3(0, 5.2f, -12); probe.size = new Vector3(2 * HX, 24, 2 * HZ); probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime; probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting; probe.resolution = 256; probe.hdr = true; probe.boxProjection = true; probe.nearClipPlane = .3f; probe.farClipPlane = 110; probe.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.SolidColor; probe.backgroundColor = new Color(.035f, .06f, .13f);
+        if (h == 0) { var moon = new GameObject("Lua").AddComponent<Light>(); moon.transform.SetParent(R, false); moon.type = LightType.Directional; moon.intensity = .6f; moon.color = new Color(.55f, .68f, 1f); moon.transform.rotation = Quaternion.Euler(24, 168, 0); moon.shadows = LightShadows.Soft; }
+        var probe = new GameObject("Reflexo").AddComponent<ReflectionProbe>(); if (h == 0) World.probe = probe; else probe2 = probe; probe.transform.SetParent(R, false); probe.transform.localPosition = new Vector3(0, 5.2f, -12); probe.size = new Vector3(2 * HX, 24, 2 * HZ); probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime; probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting; probe.resolution = 256; probe.hdr = true; probe.boxProjection = true; probe.nearClipPlane = .3f; probe.farClipPlane = 110; probe.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.SolidColor; probe.backgroundColor = new Color(.035f, .06f, .13f);
     }
 
     static void MakeRack(Game g, Sector sec, Transform root, Vector3 at, float yaw, int id) {
@@ -174,14 +189,15 @@ public static partial class World {
         var m = new Material(Resources.Load<Shader>("FioDust")); m.SetColor("_Color", c); m.SetFloat("_Gloss", gloss); Psx.Dress(m, "FioDust"); var r = q.GetComponent<Renderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         var b = q.AddComponent<BoxCollider>(); b.isTrigger = true; b.size = new Vector3(.72f, .72f, .05f); var d = q.AddComponent<Dust>(); d.index = g.dust.Count; d.Init(m); g.dust.Add(d); return d;
     }
-    static void Stains(Game g, Transform R) {
-        var rnd = new System.Random(9); Vector2[] at = { new Vector2(3.2f, -12), new Vector2(-12.5f, -12.6f), new Vector2(10.6f, -7.6f), new Vector2(-10.4f, -7.4f), new Vector2(2, -5.6f), new Vector2(.4f, 1.2f), new Vector2(9.6f, 6.8f), new Vector2(-9.4f, 6.6f), new Vector2(-24, 8.4f), new Vector2(24.5f, 6.6f), new Vector2(23.4f, -7.4f), new Vector2(-23.6f, -7.5f), new Vector2(10.4f, 13.6f), new Vector2(-10.6f, 13.6f), new Vector2(23.4f, 13.8f), new Vector2(-23.5f, 13.7f), new Vector2(2.4f, 14.6f), new Vector2(20.6f, -19), new Vector2(-21.5f, -12.4f), new Vector2(1.8f, -18.4f) };
+    static void Stains(Game g, Transform R, int hall) {
+        var rnd = new System.Random(9 + hall); Vector2[] at = { new Vector2(3.2f, -12), new Vector2(-12.5f, -12.6f), new Vector2(10.6f, -7.6f), new Vector2(-10.4f, -7.4f), new Vector2(2, -5.6f), new Vector2(.4f, 1.2f), new Vector2(9.6f, 6.8f), new Vector2(-9.4f, 6.6f), new Vector2(-24, 8.4f), new Vector2(24.5f, 6.6f), new Vector2(23.4f, -7.4f), new Vector2(-23.6f, -7.5f), new Vector2(10.4f, 13.6f), new Vector2(-10.6f, 13.6f), new Vector2(23.4f, 13.8f), new Vector2(-23.5f, 13.7f), new Vector2(2.4f, 14.6f), new Vector2(20.6f, -19), new Vector2(-21.5f, -12.4f), new Vector2(1.8f, -18.4f) }; if (hall > 0) for (int i = 0; i < at.Length; i++) at[i] = Spots2[i];
         for (int i = 0; i < at.Length; i++) { bool oil = i % 3 != 2; MakeDust(g, R, new Vector3(at[i].x, .018f, at[i].y), Quaternion.Euler(90, rnd.Next(360), 0), new Vector2(2.4f + i % 4 * .45f, 2 + i % 3 * .5f), oil ? new Color(.012f, .011f, .014f, .95f) : new Color(.35f, .27f, .18f, .85f), oil ? .35f : .05f); }
     }
 
-    static void Yard(Game g, Transform R0) {
-        var R = new GameObject("Patio").transform; R.SetParent(R0, false); R.localPosition = new Vector3(0, 0, YardZ); void Sol(Vector3 c, Vector3 z) => solids.Add(new Bounds(c + Vector3.forward * YardZ, z));
-        Material dk = Mat(Dark, .5f), wood = Mat(Wood, .35f, null, 0, 4), beige = Mat(new Color(.62f, .57f, .45f), .35f), metal = Mat(Steel, .5f, null, .7f, 4);
+    static Transform Patio(Transform R0) { var R = new GameObject("Patio").transform; R.SetParent(R0, false); R.localPosition = new Vector3(0, 0, YardZ); return R; }
+    /// O que os dois pátios têm igual: mesa da loja e da central, quadro e área de entrega.
+    static void Desk(Transform R) {
+        void Sol(Vector3 c, Vector3 z) => solids.Add(new Bounds(R.position + c, z)); Material dk = Mat(Dark, .5f), wood = Mat(Wood, .35f, null, 0, 4), beige = Mat(new Color(.62f, .57f, .45f), .35f), metal = Mat(Steel, .5f, null, .7f, 4);
         // mesa com a loja e a central
         var D = new GameObject("Mesa").transform; D.SetParent(R, false); D.localPosition = new Vector3(5.5f, 0, -11.2f); Sol(new Vector3(5.5f, .45f, -11.2f), new Vector3(2.8f, .9f, .95f));
         Box(D, new Vector3(0, .86f, 0), new Vector3(2.8f, .07f, .95f), wood, true, .015f); foreach (int k in new[] { -1, 1 }) Box(D, new Vector3(k * 1.1f, .42f, .05f), new Vector3(.5f, .82f, .8f), metal, true); for (int k = 0; k < 3; k++) foreach (int s in new[] { -1, 1 }) Box(D, new Vector3(s * 1.1f, .2f + k * .25f, -.36f), new Vector3(.42f, .2f, .03f), Mat(Navy, .5f), false, .01f);
@@ -198,7 +214,9 @@ public static partial class World {
         var haz = Mat(Yel, .3f, null, 0, 6); float dx = Drop.center.x, dz = Drop.center.y - YardZ; Box(R, new Vector3(dx, .003f, dz), new Vector3(Drop.width, .008f, Drop.height), Mat(new Color(.13f, .13f, .13f), .3f, null, 0, 1), false, .002f, false);
         foreach (int s in new[] { -1, 1 }) { Box(R, new Vector3(dx, .006f, dz + s * (Drop.height / 2 - .09f)), new Vector3(Drop.width, .012f, .18f), haz, false, .002f, false); Box(R, new Vector3(dx + s * (Drop.width / 2 - .09f), .006f, dz), new Vector3(.18f, .012f, Drop.height), haz, false, .002f, false); } Text("ENTREGA", R, new Vector3(dx - 1.2f, .016f, dz - Drop.height / 2 - .34f), Quaternion.Euler(90, 180, 0), .46f, Yel);
         for (int k = 0; k < 2; k++) { var c = Trigger<Crate>(R, new Vector3(12.75f + k * 1.5f, .6f, dz), new Vector3(1.25f, 1.2f, 1.1f)); c.kind = k + 1; fix = false; var m = new GameObject("Modelo"); m.transform.SetParent(c.transform, false); m.transform.localPosition = Vector3.down * .6f; c.model = m; var pal = Plain(Wood, .2f); foreach (int z in new[] { -1, 0, 1 }) { Part(m.transform, Geo.Box(new Vector3(1.2f, .025f, .24f), .006f), new Vector3(0, .12f, z * .36f), pal); Part(m.transform, Geo.Box(new Vector3(.1f, .1f, 1), .008f), new Vector3(z * .5f, .055f, 0), pal); } var ma = new GameObject("Maquina").transform; ma.SetParent(m.transform, false); ma.localPosition = new Vector3(0, .13f, 0); var bd = Model(ma, k + 1, false); if (bd) bd.sharedMaterial = Plain(Color.black, .5f, new Color(.2f, 1.6f, 1.5f)); c.count = Text("", m.transform, new Vector3(0, k == 0 ? 1.2f : 1.45f, 0), Quaternion.identity, .24f, new Color(1, .8f, .25f)); fix = true; }
-        Bus(R, new Vector3(-13.2f, 0, -12.6f));
+    }
+    static void Yard0(Game g, Transform R0) {
+        var R = Patio(R0); void Sol(Vector3 c, Vector3 z) => solids.Add(new Bounds(R.position + c, z)); var metal = Mat(Steel, .5f, null, .7f, 4); Desk(R); Bus(R, new Vector3(-13.2f, 0, -12.6f));
         // prateleiras, pneus, tambores e caixas
         for (int s = 0; s < 3; s++) { var S = new GameObject("Estante").transform; S.SetParent(R, false); S.localPosition = new Vector3(29.3f, 0, -13.6f + s * 2.9f); foreach (float y in new[] { .15f, 1f, 1.85f, 2.7f }) Box(S, new Vector3(0, y, 0), new Vector3(.9f, .05f, 2.6f), metal, false); foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Box(S, new Vector3(a * .42f, 1.4f, b * 1.27f), new Vector3(.06f, 2.8f, .06f), Mat(new Color(.7f, .3f, .05f), .4f), false); var bc = S.gameObject.AddComponent<BoxCollider>(); bc.center = Vector3.up * 1.4f; bc.size = new Vector3(.9f, 2.8f, 2.6f); solids.Add(new Bounds(S.position + Vector3.up * 1.4f, bc.size));
             for (int k = 0; k < 9; k++) { float h = .3f + (k * 7 + s) % 4 * .09f; Color c = (k + s) % 4 == 0 ? new Color(.1f, .3f, .36f) : (k + s) % 4 == 2 ? new Color(.45f, .09f, .05f) : new Color(.42f, .29f, .16f); Box(S, new Vector3(0, .18f + k / 3 * .85f + h / 2, -.85f + k % 3 * .82f), new Vector3(.62f, h, .6f), Mat(c, .2f), false, .02f); } }
@@ -219,14 +237,19 @@ public static partial class World {
         R = R0;
         // teleférico: funis no pátio e na rua, trilhos que entram em todas as salas
         g.lift = new GameObject("Elevador"); g.lift.transform.SetParent(R, false); var L = g.lift.transform;
-        foreach (var p in new[] { new Vector3(-4.8f, 0, -11.6f), new Vector3(4.8f, 0, -11.6f), new Vector3(20.2f, 0, -11.6f), new Vector3(-20.2f, 0, -11.6f), new Vector3(0, 0, Street), new Vector3(-21.8f, 0, Street), new Vector3(21.8f, 0, Street) }) { Part(L, Geo.Lathe(4, .42f, 0, .42f, .55f, .75f, 1f, .7f, 1f, .38f, .58f), p, py).localRotation = Quaternion.Euler(0, 45, 0); foreach (int a in new[] { -1, 1 }) Cyl(L, p + new Vector3(a * .28f, .4f, .3f), new Vector3(p.x + a * .28f, RailY, p.z + .3f), .035f, pm); var ho = Trigger<Hopper>(L, p + Vector3.up * .7f, new Vector3(1.4f, 1.4f, 1.4f)); ho.mouth = p + Vector3.up * 1.05f; Text("TELEFÉRICO", L, p + new Vector3(0, .8f, -.56f), Quaternion.identity, .14f, Color.white); }
-        foreach (float z in new[] { -11.6f, Street }) { Cyl(L, new Vector3(-28, RailY, z), new Vector3(28, RailY, z), .05f, pm); for (int k = 0; k < 9; k++) Cyl(L, new Vector3(-28 + k * 7, RailY, z), new Vector3(-28 + k * 7, HY, z), .015f, pm); }
-        for (int s = 0; s < 4; s++) { float x = RoomAt(s).x; Cyl(L, new Vector3(x, RailY, -11.6f), new Vector3(x, RailY, 22), .045f, pm); for (int k = 0; k < 6; k++) Cyl(L, new Vector3(x + .3f, RailY, -9 + k * 6), new Vector3(x + .3f, HY, -9 + k * 6), .012f, pm); }
+        Rails(L, 0); if (Halls > 1) { var L2 = new GameObject("Trilhos do bairro novo").transform; L2.SetParent(L, false); L2.localPosition = Off(1); Rails(L2, 1); }
         // robôs: braço de encaixe no trilho e disco de limpeza
         g.arm = new GameObject("Braco").AddComponent<Arm>(); g.arm.transform.SetParent(R, false); g.arm.Build(pm, py, pk); g.sweep = new GameObject("Faxineiro").AddComponent<Sweeper>(); g.sweep.transform.SetParent(R, false); g.sweep.Build(pm, py, pk);
         // cortina de açougue nas duas bocas de cada corredor
         for (int s = 0; s < Rooms; s++) { var d = new GameObject("Corredor"); d.transform.SetParent(R, false); d.transform.localPosition = RoomAt(s); g.aisles.Add(d); foreach (float z in new[] { 5.45f, 11f }) { Part(d.transform, Geo.Box(new Vector3(3.2f, .05f, .07f), .01f), new Vector3(0, 3.12f, z), pm); for (int k = 0; k < 9; k++) Part(d.transform, Geo.Box(new Vector3(.27f, .95f, .012f), .004f), new Vector3(-1.32f + k * .33f, 2.6f, z + (k % 2) * .03f), Plain(new Color(.35f, .55f, .62f), .9f)); } }
         fix = true;
+    }
+    /// Trilhos e funis do teleférico de um galpão. O da rua atravessa o portão.
+    static void Rails(Transform L, int hall) {
+        Material pk = Plain(Dark, .5f), py = Plain(Yel, .55f), pm = Plain(new Color(.6f, .62f, .65f), .7f, null, .8f);
+        foreach (var p in new[] { new Vector3(-4.8f, 0, -11.6f), new Vector3(4.8f, 0, -11.6f), new Vector3(20.2f, 0, -11.6f), new Vector3(-20.2f, 0, -11.6f), new Vector3(0, 0, Street), new Vector3(-21.8f, 0, Street), new Vector3(21.8f, 0, Street) }) { Part(L, Geo.Lathe(4, .42f, 0, .42f, .55f, .75f, 1f, .7f, 1f, .38f, .58f), p, py).localRotation = Quaternion.Euler(0, 45, 0); foreach (int a in new[] { -1, 1 }) Cyl(L, p + new Vector3(a * .28f, .4f, .3f), new Vector3(p.x + a * .28f, RailY, p.z + .3f), .035f, pm); var ho = Trigger<Hopper>(L, p + Vector3.up * .7f, new Vector3(1.4f, 1.4f, 1.4f)); ho.mouth = Off(hall) + p + Vector3.up * 1.05f; Text("TELEFÉRICO", L, p + new Vector3(0, .8f, -.56f), Quaternion.identity, .14f, Color.white); }
+        foreach (float z in new[] { -11.6f, Street }) { Cyl(L, new Vector3(hall > 0 && z == Street ? 28 - OX : -28, RailY, z), new Vector3(28, RailY, z), .05f, pm); for (int k = 0; k < 9; k++) Cyl(L, new Vector3(-28 + k * 7, RailY, z), new Vector3(-28 + k * 7, HY, z), .015f, pm); }
+        for (int s = 0; s < 4; s++) { float x = RoomAt(s).x; Cyl(L, new Vector3(x, RailY, -11.6f), new Vector3(x, RailY, 22), .045f, pm); for (int k = 0; k < 6; k++) Cyl(L, new Vector3(x + .3f, RailY, -9 + k * 6), new Vector3(x + .3f, HY, -9 + k * 6), .012f, pm); }
     }
     public static void Scissor(Vehicle v) { float h = v.height + .1f; for (int k = 0; k < 4; k++) { var t = v.model.transform.Find("Braco" + k); if (!t) return; float a = Mathf.Atan2(h, 1.3f) * Mathf.Rad2Deg * (k % 2 == 0 ? 1 : -1); t.localPosition = new Vector3(k < 2 ? -.35f : .35f, .25f + h / 2, 0); t.localRotation = Quaternion.Euler(a, 0, 0); t.localScale = new Vector3(1, 1, Mathf.Sqrt(h * h + 1.69f)); } }
 

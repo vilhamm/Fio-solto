@@ -50,7 +50,7 @@ public partial class Game {
     bool RepairLink(int l, int r) {
         if (okL[l] || okR[r]) return false; if (left[l] != right[r]) { wrongT = .5f; Sound(120, .2f); return false; } okL[l] = okR[r] = true; Sound(620 + l * 60, .1f); if (Array.TrueForAll(okL, x => x)) { Open(Screen2.None); if (Guest) Ask('f', w => w.Write((byte)fixing.index)); else Mend(fixing); } return true;
     }
-    void Mend(Rack r) { if (!r.broken) return; r.broken = false; Earn(Math.Max(100e3, rate * 30), "Rack " + r.Letter + " consertado"); Say("Rack " + r.Letter + " de volta."); Sound(880, .3f); Changed(); }
+    void Mend(Rack r) { if (!r.broken) return; r.broken = false; Earn(Math.Max(100e3, rate * 30) * (1 + Lv(U.Chave)), "Rack " + r.Letter + " consertado"); Say("Rack " + r.Letter + " de volta."); Sound(880, .3f); Changed(); }
     static readonly Color[] Wire = { new Color(1f, .35f, .2f), new Color(.25f, .65f, 1), new Color(1, .8f, .2f), new Color(.45f, .9f, .4f), new Color(.85f, .45f, 1), new Color(.95f, .95f, .95f) };
     static readonly string[] Shape = { "Direto 1", "Cruzado 1", "Fibra 1", "Direto 2", "Cruzado 2", "Fibra 2" };
 }

@@ -134,11 +134,12 @@ public partial class Game {
         int fans = 2 * Lv(U.Ar); foreach (var s in sectors) { int n = 0; for (int i = 0; i < World.PerRoom && s.index * World.PerRoom + i < data.racks.Count; i++) if (data.racks[s.index * World.PerRoom + i].ac) n++; for (int k = 0; k < (n + 2) / 3 && fans > 0; k++) if (AutoPlace(2, s.index)) fans--; if (s.index < data.sectors.Count) for (int k = 1; k < data.sectors[s.index].units.Count; k++) if (!AutoPlace(1, s.index, data.sectors[s.index].units[k])) data.unitStock++; } data.acStock = fans;
     }
     void LoadMachines() {
-        if (data.fmt == 0) Migrate(); else foreach (var q in data.machines) { var s = Try(q.kind, q.lv, new Vector3(q.x, q.y, q.z), q.yaw, q.kind == 2 && q.y > 2.4f && q.y < 2.6f); if (q.kind == 1 && s.room < 0) data.unitStock++; else Install(s, q.lv); } data.fmt = 1;
+        if (data.fmt < 2) data.won = false; // jogo zerado no galpão velho continua no bairro novo
+        if (data.fmt == 0) Migrate(); else foreach (var q in data.machines) { var s = Try(q.kind, q.lv, new Vector3(q.x, q.y, q.z), q.yaw, q.kind == 2 && q.y > 2.4f && q.y < 2.6f); if (q.kind == 1 && s.room < 0) data.unitStock++; else Install(s, q.lv); } data.fmt = 2;
     }
 
     // ---------- entrega ----------
-    static readonly HashSet<U> Now = new HashSet<U> { U.Par, U.Olho, U.Croche, U.Bracada, U.Sinal, U.Embalo, U.Capricho, U.Mutirao, U.Novela, U.Fiado };
+    static readonly HashSet<U> Now = new HashSet<U> { U.Par, U.Olho, U.Croche, U.Bracada, U.Sinal, U.Embalo, U.Capricho, U.Mutirao, U.Novela, U.Fiado, U.Torre, U.Zap, U.Festa, U.Radio };
     /// Conhecimento e combinado valem na hora. Objeto vem de entrega.
     public static bool Boxed(U id) => !Now.Contains(id) && id != U.Caixa && id != U.Ar;
     public int Bought(U u) => data.up[(int)u]; public int Waiting(U u) => pend[(int)u];
@@ -168,7 +169,7 @@ public partial class Game {
 
 public static partial class World {
     public const float BoxH = .52f; static readonly Rect Drop = new Rect(8.6f, -21.1f, 6.6f, 3.2f);
-    public static bool InDelivery(Vector3 p, float m) => p.x > Drop.x - m && p.x < Drop.xMax + m && p.z > Drop.y - m && p.z < Drop.yMax + m;
+    public static bool InDelivery(Vector3 p, float m) { if (p.x > World.HX) p.x -= World.OX; return p.x > Drop.x - m && p.x < Drop.xMax + m && p.z > Drop.y - m && p.z < Drop.yMax + m; }
     public static Vector3 ParcelAt(int s) => new Vector3(9.15f + s % 9 % 3 * .98f, s / 9 * BoxH, -18.5f - s % 9 / 3 * .95f);
     /// Distância andando, em metros.
     public static float Walk(Vector3 a, Vector3 b) { int c = Free(At(a)), goal = Free(At(b)); int v = Field(goal)[c]; return v == ushort.MaxValue ? 999 : v * .05f; }

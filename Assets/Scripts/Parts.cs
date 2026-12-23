@@ -61,7 +61,7 @@ public class Dust : Interactable {
     public override void Use() { Game.I.Clean(this, 1); }
     public void Init(Material mat) { m = mat; baseColor = m.GetColor("_Color"); }
     void Update() {
-        if (rack && !Game.I.Frozen && !Game.I.Guest) amount = Mathf.Min(1, amount + Time.deltaTime / 600f * (1 - .15f * Game.I.Lv(U.Cortina)));
+        if (rack && !Game.I.Frozen && !Game.I.Guest) amount = Mathf.Min(1, amount + Time.deltaTime / 600f * (1 - .15f * Game.I.Lv(U.Cortina)) * (1 - .12f * Game.I.Lv(U.Cera)));
         if (Mathf.Abs(shown - amount) < .02f) return; shown = amount; var c = baseColor; c.a *= Mathf.Clamp01(amount * 1.1f); m.SetColor("_Color", c); GetComponent<Renderer>().enabled = amount > .04f;
     }
 }
@@ -81,14 +81,14 @@ public class Rack : MonoBehaviour {
     public float Cooling => CoolingWith(Game.I.air[index]);
     public float TargetWith(float wind, float motor) => broken || off || !Game.I.sectors[sector].On ? 20 : 20 + motor + 16 * Kw * (1 + .5f * dust.amount) * (1 - .2f * Tied) / CoolingWith(wind);
     public float Target => TargetWith(Game.I.air[index], Game.I.heat[index]);
-    public bool Hot => temp > 38;
+    public static float HotAt => 38 + 2 * Game.I.Lv(U.Exaustor); public static float OffAt => 55 + 3 * Game.I.Lv(U.Exaustor); public bool Hot => temp > HotAt;
     /// Nota 10: cheio, todo preso, frio e sem poeira.
     public bool Ten => Full && !broken && !off && !Hot && Tied > .99f && dust.amount < .3f;
     /// Quanto do sinal passa: zero com defeito, calor e poeira.
-    public float Factor => broken || off ? 0 : Mathf.Lerp(1, .6f, (temp - 38) / 14) * (1 - .4f * dust.amount);
+    public float Factor => broken || off ? 0 : Mathf.Lerp(1, .6f, (temp - HotAt) / (OffAt - HotAt - 3)) * (1 - .4f * dust.amount);
     public void Tick(float dt) {
         float t = Target; temp += (t - temp) * (1 - Mathf.Exp(-dt / (t > temp ? 40 : 25)));
-        if (!off && temp >= 55) { off = true; offT = 0; Game.I.Alert("Rack " + Letter + " desligou por calor. Limpe, prenda os cabos ou esfrie."); Game.I.Sound(90, .5f); }
+        if (!off && temp >= OffAt) { off = true; offT = 0; Game.I.Alert("Rack " + Letter + " desligou por calor. Limpe, prenda os cabos ou esfrie."); Game.I.Sound(90, .5f); }
         if (off) { offT += dt; if (offT > 20 && temp <= 36) { off = false; Game.I.Alert("Rack " + Letter + " esfriou e voltou."); } }
     }
     public void Refresh() {
@@ -105,14 +105,14 @@ public class RackDoor : Interactable {
 }
 public class Sector : MonoBehaviour {
     public int index; public string Title => World.Room[index]; public bool tripped, open; public List<Light> lights = new List<Light>(); public List<Renderer> bulbs = new List<Renderer>(), tubes = new List<Renderer>(), strips = new List<Renderer>(); public List<Light> fill = new List<Light>(); public Material fan; public Light alarm; public Renderer alarmLens; public Socket[] sockets = new Socket[4]; public bool lampFixed; public Transform lever; public TextMesh screen; public Renderer screenLed;
-    public static readonly double[] Rate = { 1450, 20e3, 130e3, 480e3, 1.3e6, 2.8e6, 5e6, 8e6 }; public static readonly float[] Kw = { .15f, .26f, .38f, .5f, .62f, .76f, .95f, 1.2f }; public static readonly int[] Need = { 0, 36, 84, 135, 190, 245, 300, 360 };
+    public static readonly double[] Rate = { 1450, 20e3, 130e3, 480e3, 1.3e6, 2.8e6, 5e6, 8e6, 12e6, 17e6, 24e6, 33e6, 45e6, 60e6, 80e6, 105e6 }; public static readonly float[] Kw = { .15f, .26f, .38f, .5f, .62f, .76f, .95f, 1.2f, 1.25f, 1.3f, 1.35f, 1.4f, 1.45f, 1.5f, 1.55f, 1.6f }; public static readonly int[] Need = { 0, 36, 84, 135, 190, 245, 300, 360, 440, 500, 560, 620, 680, 740, 800, 860 };
     public string Name => "S" + (index + 1);
     public bool On => open && !tripped;
     public int Cables { get { int n = 0; foreach (var c in Game.I.cables) if (c.done && c.sector == index) n++; return n; } }
-    public float over; public const float Patience = 45;
+    public float over, back; public static float Patience => 45 + 20 * Game.I.Lv(U.Disjuntor);
     public float Load { get { float k = 0; for (int i = 0; i < World.PerRoom; i++) k += Game.I.racks[index * World.PerRoom + i].Kw; return k; } }
     /// A sala tem 12 kW da rua. O resto vem dos geradores ligados no quadro dela.
-    public float Limit { get { float k = UnitKw[0]; foreach (var m in Game.I.machines) if (m.room == index && !m.away) k += m.Kw; return k; } }
+    public float Limit { get { float k = UnitKw[0] + 6 * Game.I.Lv(U.Solar); foreach (var m in Game.I.machines) if (m.room == index && !m.away) k += m.Kw; return k; } }
     public static readonly int[] UnitKw = { 12, 22, 36, 60 };
     public void Refresh() {
         for (int i = 0; i < lights.Count; i++) { bool lit = On && (i == 0 || lampFixed); lights[i].enabled = lit; bulbs[i].sharedMaterial = World.Mat(new Color(.3f, .3f, .3f), .4f, lit ? World.LampGlow : Color.black); }

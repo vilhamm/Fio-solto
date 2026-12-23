@@ -1,4 +1,14 @@
-﻿FIO SOLTO - versão 0.20 (conversa com voz)
+﻿FIO SOLTO - versão 0.21 (bairro novo)
+
+NOVO NA 0.21
+- O mapa dobrou: um segundo galpão, com pátio, ruas e 8 salas novas (9 a 16). Agora são 16 salas, 96 racks e 960 cabos.
+- O portão do bairro novo fica no fim da rua e abre sozinho com 440 ligações. Quem já tinha passado disso encontra o portão aberto.
+- O seu progresso continua valendo: cabos ligados, dinheiro e compras ficam como estavam.
+- A vendinha tem 18 melhorias novas, 59 no total. Entre elas: torre no morro, placa de sol, exaustor, disjuntor que se religa, grupo do zap, festa na laje e rádio do bairro.
+- Dá para ter até 48 geradores e 46 ventiladores.
+- Preços refeitos para o jogo durar mais e sempre ter o que comprar.
+- A central (C) e a planta (M) têm um botão para ver o outro galpão.
+- Corrigido: sem o estilo PS1, o piso aparecia preto e as paredes tinham manchas escuras.
 
 NOVO NA 0.20
 - Conversa: aperte Enter, escreva e aperte Enter de novo. A frase aparece para todos, num balão em cima de quem falou, e é lida em voz alta.
@@ -51,7 +61,7 @@ ESTILO PS1
 - O filtro de fita VHS vem desligado e fica nos ajustes.
 
 SERVIÇO EM TURMA
-Até 8 pessoas no mesmo galpão, com o mesmo dinheiro e a mesma vendinha.
+Até 8 pessoas no mesmo bairro, com o mesmo dinheiro e a mesma vendinha.
 Todos precisam da mesma versão e do Steam aberto, cada um com a sua própria conta.
 - Quem abre: Esc > JOGAR COM AMIGOS > ABRIR SALA. A lista de amigos do Steam aparece ao lado: clique em convidar.
 - Quem entra: abra o Fio Solto ANTES de aceitar. O convite aparece em Esc > JOGAR COM AMIGOS; clique em ENTRAR.
@@ -104,13 +114,13 @@ Elástico de dinheiro: pontas do mesmo rack viram um maço e ocupam um lugar só
 Braçada: um toque pega várias pontas vizinhas. Segure Ctrl para pegar só uma.
 Segure Q para largar tudo de uma vez.
 
-O prédio tem 8 salas, 48 racks e 480 cabos espalhados em vários montes.
+São dois galpões, com 16 salas, 96 racks e 960 cabos espalhados em vários montes. O segundo abre com 440 ligações.
 Cada ponta tem uma etiqueta: 3B-12 é a sala 3, rack B, porta 12.
 A planta (M) mostra onde estão os cabos das salas abertas.
 Encaixe rápido para ganhar embalo. Ligue as duas pontas em 5 s: bônus de primeira.
 Rack nota 10: cheio, todo preso com velcro, frio e sem poeira.
 Fiado: a vendinha deixa o saldo negativo até o limite da caderneta. Sem juros.
-Energia: acima do limite, o disjuntor cai em 45 s.
+Energia: acima do limite, o disjuntor cai em 45 s (mais, com o disjuntor novo).
 Calor: o rack perde força a 38 graus e desliga a 55.
 O progresso é salvo sozinho. O das versões 0.5 a 0.7 continua valendo; as máquinas antigas são montadas sozinhas.
 Luz da porta: âmbar com uma ponta, verde com o cabo certo ligado, vermelha no erro.

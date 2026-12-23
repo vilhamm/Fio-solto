@@ -212,7 +212,7 @@ public partial class Game {
     }
     static float F1b(BinaryReader r) { float v = r.ReadSingle(); return float.IsNaN(v) ? 0 : v; }
     int OpenRooms() { int k = 0; foreach (var s in sectors) if (s.open) k |= 1 << s.index; return k; }
-    void Homes() { int lit = Linked * World.houses.Count / cables.Count; while (litHouses < lit) LightHouse(litHouses++); while (litHouses > lit) DarkHouse(--litHouses); }
+    void Homes() { int lit = World.Lit(Linked); while (litHouses < lit) LightHouse(litHouses++); while (litHouses > lit) DarkHouse(--litHouses); }
     void State(byte[] b) {
         using var r = new BinaryReader(new MemoryStream(b)); switch ((char)r.ReadByte()) {
             case 'I': { int n = r.ReadByte(); var ids = new HashSet<int>(); for (int i = 0; i < n; i++) { int id = r.ReadByte(); string s = CleanName(r.ReadString()); if (id == myId || id < 1 || id > Most) continue; ids.Add(id); var m = mates.Find(x => x.id == id); if (m && m.nick != s) { mates.Remove(m); Destroy(m.gameObject); m = null; } if (!m) mates.Add(Mate.Make(id, s, Born(id))); } foreach (var m in mates.ToArray()) if (!ids.Contains(m.id)) { m.Mount(null); foreach (var p in m.held) p.held = false; mates.Remove(m); Destroy(m.gameObject); } break; }
