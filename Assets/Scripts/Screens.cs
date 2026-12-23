@@ -15,6 +15,8 @@ public partial class Game {
         if (Input.GetKeyDown(KeyCode.Escape) && Time.frameCount > chatFrame + 1) Open(screen == Screen2.None || screen == Screen2.Room ? Screen2.Menu : Screen2.None);
         else if (Input.GetKeyDown(KeyCode.Tab) && (screen == Screen2.None || screen == Screen2.Shop)) Open(screen == Screen2.Shop ? Screen2.None : Screen2.Shop);
         else if (Input.GetKeyDown(KeyCode.C) && (screen == Screen2.None || screen == Screen2.Console)) Open(screen == Screen2.Console ? Screen2.None : Screen2.Console);
+        else if (Input.GetKeyDown(KeyCode.N) && (screen == Screen2.None || screen == Screen2.Turno)) Open(screen == Screen2.Turno ? Screen2.None : Screen2.Turno);
+        else if (screen == Screen2.Turno) { for (int i = 1; i < 5; i++) if (Input.GetKeyDown(KeyCode.Alpha0 + i)) PickRole(i); }
         else if (Input.GetKeyDown(KeyCode.M) && (screen == Screen2.None || screen == Screen2.Console)) { bool close = screen == Screen2.Console && conTab == 3; conTab = 3; Open(close ? Screen2.None : Screen2.Console); }
         if (Paused) return; if (Input.GetKeyDown(KeyCode.V)) Strike(); if (Input.GetKeyDown(KeyCode.B)) Swap3(); if (Input.GetKeyDown(KeyCode.G)) Sip(); if (Input.GetKeyDown(KeyCode.P)) SwapOrder(); if (carry > 0) { float tw = Input.mouseScrollDelta.y; if (tw != 0) Spin(tw > 0 ? -1 : 1); return; } if (Input.GetKeyDown(KeyCode.T)) { if (Has(U.Oculos)) { thermal = !thermal; Sound(700, .06f); } else Buzz("Os óculos de calor estão na vendinha."); } for (int i = 0; i < 7; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i)) { if (Owned(i)) tool = i; else Buzz("Essa ferramenta está na vendinha."); }
         float w = Input.mouseScrollDelta.y; if (w != 0) { int d = w > 0 ? -1 : 1; do tool = (tool + d + 7) % 7; while (!Owned(tool)); }
@@ -45,12 +47,12 @@ public partial class Game {
     Rack fixing; int[] left, right; int sel = -1; bool[] okL, okR; float wrongT;
     public void OpenRepair(Rack r) {
         if (Lv(U.Maleta) < r.damage) { Buzz(Has(U.Maleta) ? "Esse defeito pede a maleta no nível " + r.damage + "." : "Compre a maleta na vendinha para consertar."); return; }
-        fixing = r; int n = Mathf.Min(6, 3 + r.damage); left = new int[n]; right = new int[n]; okL = new bool[n]; okR = new bool[n]; sel = -1; for (int i = 0; i < n; i++) left[i] = right[i] = i; for (int i = n - 1; i > 0; i--) { int j = UnityEngine.Random.Range(0, i + 1); (right[i], right[j]) = (right[j], right[i]); j = UnityEngine.Random.Range(0, i + 1); (left[i], left[j]) = (left[j], left[i]); } Open(Screen2.Repair);
+        fixing = r; int n = Mathf.Min(6, 3 + r.damage) - (Role == 2 ? 1 : 0); left = new int[n]; right = new int[n]; okL = new bool[n]; okR = new bool[n]; sel = -1; for (int i = 0; i < n; i++) left[i] = right[i] = i; for (int i = n - 1; i > 0; i--) { int j = UnityEngine.Random.Range(0, i + 1); (right[i], right[j]) = (right[j], right[i]); j = UnityEngine.Random.Range(0, i + 1); (left[i], left[j]) = (left[j], left[i]); } Open(Screen2.Repair);
     }
     bool RepairLink(int l, int r) {
         if (okL[l] || okR[r]) return false; if (left[l] != right[r]) { wrongT = .5f; Sound(120, .2f); return false; } okL[l] = okR[r] = true; Sound(620 + l * 60, .1f); if (Array.TrueForAll(okL, x => x)) { Open(Screen2.None); if (Guest) Ask('f', w => w.Write((byte)fixing.index)); else Mend(fixing); } return true;
     }
-    void Mend(Rack r) { if (!r.broken) return; r.broken = false; Earn(Math.Max(100e3, rate * 30) * (1 + Lv(U.Chave)), "Rack " + r.Letter + " consertado"); Say("Rack " + r.Letter + " de volta."); Sound(880, .3f); Changed(); }
+    void Mend(Rack r) { if (!r.broken) return; r.broken = false; Score(3, 25); Earn(Math.Max(100e3, rate * 30) * (1 + Lv(U.Chave)) * (Role == 2 ? 1.5 : 1), "Rack " + r.Letter + " consertado"); Say("Rack " + r.Letter + " de volta."); Sound(880, .3f); Changed(); }
     static readonly Color[] Wire = { new Color(1f, .35f, .2f), new Color(.25f, .65f, 1), new Color(1, .8f, .2f), new Color(.45f, .9f, .4f), new Color(.85f, .45f, 1), new Color(.95f, .95f, .95f) };
     static readonly string[] Shape = { "Direto 1", "Cruzado 1", "Fibra 1", "Direto 2", "Cruzado 2", "Fibra 2" };
 }

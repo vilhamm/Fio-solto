@@ -1,4 +1,16 @@
-﻿FIO SOLTO - versão 0.21 (bairro novo)
+﻿FIO SOLTO - versão 0.22 (funções e emergências)
+
+NOVO NA 0.22
+- Funções: aperte N e escolha a sua. Dá para trocar durante a partida, e jogar sem função continua valendo.
+  Ligador: cabos rendem mais, leva mais cabos na mão e liga mais rápido.
+  Eletricista: consertos pagam mais, têm um fio a menos, e disjuntor, luz e máquinas ficam mais rápidos.
+  Faxineiro: limpa na metade do tempo, ganha mais por limpeza e não perde velocidade na sujeira.
+  Entregador: anda mais rápido, o peso atrapalha menos e abre caixas na metade do tempo.
+- Turma variada: cada função diferente na sala, além da primeira, dá +5% de sinal para todos (até +15%).
+- Emergências de tempos em tempos: cano furado, surto de energia, pane nos racks e encomenda urgente. Resolveu a tempo, todos ganham. Não deu tempo, só o prêmio se perde.
+- Placar do dia: a cada 15 minutos sai o resultado, com troféus, o destaque da turma e um prêmio. Bater o recorde paga mais.
+- A função de cada um aparece embaixo do nome. Os robôs não marcam pontos.
+- Para jogar com amigos, todos precisam estar na versão 0.22.
 
 NOVO NA 0.21
 - O mapa dobrou: um segundo galpão, com pátio, ruas e 8 salas novas (9 a 16). Agora são 16 salas, 96 racks e 960 cabos.

@@ -68,7 +68,7 @@ public static partial class World {
         // um galpão inteiro de cada vez, para os números de tudo o que já existia não mudarem
         for (int h = 0; h < Halls; h++) { if (h > 0) { R = new GameObject("Bairro novo").transform; R.SetParent(Root, false); R.localPosition = Off(h); } Hall(R, h); if (h == 0) Hill(R); else Hill2(R); Walls(R, h); for (int s = h * 8; s < h * 8 + 8; s++) MakeSector(g, s); Streets(R, h); if (h == 0) Yard0(g, R); else Yard2(g, R); Piles(Root, h); Stains(g, R, h); Lights(R, h); }
         R = Root; Portao.Make(R); Grid(); Harden(); for (int h = 0; h < Halls; h++) MakeCables(g, h);
-        fix = false; Physics.SyncTransforms(); foreach (var o in stat) if (o.TryGetComponent<MeshRenderer>(out var mr) && !o.GetComponent<Collider>()) { float big = mr.bounds.size.magnitude; if (big < .9f) o.layer = big < .35f ? 8 : 9; } // miudezas somem de longe
+        fix = false; MakeUrgent(); Physics.SyncTransforms(); foreach (var o in stat) if (o.TryGetComponent<MeshRenderer>(out var mr) && !o.GetComponent<Collider>()) { float big = mr.bounds.size.magnitude; if (big < .9f) o.layer = big < .35f ? 8 : 9; } // miudezas somem de longe
         Merge(R); foreach (var l in lamps) l.layerShadowCullDistances = Far(9, 16);
     }
 

@@ -28,7 +28,7 @@ public class Player : MonoBehaviour {
         var slide = Slide(Time.deltaTime); if (g.Paused) { if (!ride && slide != Vector3.zero) Walk(slide); target = null; Progress = 0; hold = 0; needRelease = true; jet.SetActive(false); View(false); return; }
         float s = g.sensitivity, dt = Time.deltaTime;
         transform.Rotate(0, Input.GetAxisRaw("Mouse X") * s, 0); pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * s, -85, 85);
-        float speed = (Input.GetKey(KeyCode.LeftShift) ? 5.4f : 3.6f) * (1 + .14f * g.Lv(U.Bota)) * (g.Coffee ? 1.35f : 1) * g.Beat * g.CarryFactor; if (g.Lv(U.Bota) < 3 && g.OnStain(transform.position)) speed *= .7f;
+        float speed = (Input.GetKey(KeyCode.LeftShift) ? 5.4f : 3.6f) * (1 + .14f * g.Lv(U.Bota)) * (g.Coffee ? 1.35f : 1) * g.Beat * g.Stride; if (g.Lv(U.Bota) < 3 && g.Role != 3 && g.OnStain(transform.position)) speed *= .7f;
         if (ride) speed = ride.kind == U.Bike ? Up.Pedal[g.Lv(U.Bike)] : ride.kind == U.Andaime ? (ride.height > .3f ? .8f : 2.2f) : speed * .9f;
         Vector3 m = Vector3.ClampMagnitude(transform.right * Input.GetAxisRaw("Horizontal") + transform.forward * Input.GetAxisRaw("Vertical"), 1) * speed;
         if (ride && ride.kind == U.Andaime) {
@@ -50,7 +50,7 @@ public class Player : MonoBehaviour {
         if (!down) { needRelease = false; pressed = null; } else if (Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(0)) pressed = Time.time < calm ? null : target;
         if (g.carry > 0 && down && !needRelease) { needRelease = true; g.Place(); }
         else if (down && !needRelease && target && !(target is Port q0 && (q0.Safe || q0.Pull && pressed != target))) { // tirar cabo pede um toque novo, mirando nele
-            hold += dt * (g.Coffee ? 1.35f : 1); Progress = target.Hold > 0 ? Mathf.Clamp01(hold / target.Hold) : 1;
+            hold += dt * (g.Coffee ? 1.35f : 1) * g.Handy(target); Progress = target.Hold > 0 ? Mathf.Clamp01(hold / target.Hold) : 1;
             if (hold >= target.Hold) { var t = target; hold = 0; Progress = 0; needRelease = !t.Chain; if (t is Port) calm = Time.time + .4f; g.Act(t); }
         } else { hold = 0; Progress = 0; if (target is Port q2 && q2.Safe && pressed == target && (Input.GetKeyDown(KeyCode.E) || (hands && Input.GetMouseButtonDown(0)))) g.Say(q2.plug.cable.tied ? "Este cabo já está preso e ligado. Para tirar, aperte X." : "Ligue a outra ponta antes de prender."); }
         bool off = Input.GetKeyDown(KeyCode.Q) || Input.GetMouseButtonDown(1);

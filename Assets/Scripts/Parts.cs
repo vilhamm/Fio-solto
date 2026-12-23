@@ -127,7 +127,7 @@ public class Breaker : Interactable {
     public Sector s;
     public override bool Ready => s.open && s.tripped;
     public override string Prompt => "Religar o disjuntor da sala " + s.Title; public override float Hold => .7f;
-    public override void Use() { s.tripped = false; s.over = 0; Game.I.Sound(200, .25f); Game.I.Say(s.Load > s.Limit ? "Religado, mas ainda passa do limite: em 45 s ele cai de novo. Ponha mais um gerador perto do quadro." : s.Title + " de volta ao ar."); Game.I.Changed(); }
+    public override void Use() { s.tripped = false; s.over = 0; Game.I.Flipped(s); Game.I.Sound(200, .25f); Game.I.Say(s.Load > s.Limit ? "Religado, mas ainda passa do limite: em 45 s ele cai de novo. Ponha mais um gerador perto do quadro." : s.Title + " de volta ao ar."); Game.I.Changed(); }
 }
 /// Tomada do quadro: mostra um gerador ligado.
 public class Socket : MonoBehaviour {

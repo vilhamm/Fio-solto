@@ -151,7 +151,7 @@ public partial class Game {
     int FreeSlot() { for (int s = 0; ; s++) { var h = World.ParcelAt(s); if (!boxes.Exists(b => (b.home - h).sqrMagnitude < .01f)) return s; } }
     public void Unpack(Parcel p) {
         int i = boxes.IndexOf(p); if (i < 0) return; boxes.RemoveAt(i); data.parcels.RemoveAt(i); Pending(); Destroy(p.gameObject); p.gameObject.SetActive(false); foreach (var b in boxes) if (Mathf.Abs(b.home.x - p.home.x) < .1f && Mathf.Abs(b.home.z - p.home.z) < .1f && b.home.y > p.home.y) { b.home += Vector3.down * World.BoxH; b.Land(); }
-        var u = Up.All[p.id]; if (p.id == U.Grafite || p.id == U.Velcro) Refill(); Sound(210, .12f); Sound(880, .25f); Say(u.name + ": " + u.fx(Lv(p.id)) + "."); Changed();
+        var u = Up.All[p.id]; if (p.id == U.Grafite || p.id == U.Velcro) Refill(); Score(4, 4); Sound(210, .12f); Sound(880, .25f); Say(u.name + ": " + u.fx(Lv(p.id)) + "."); Changed();
     }
     void Horn() { Sound(415, .28f, .28f); Sound(523, .28f, .28f); }
 
