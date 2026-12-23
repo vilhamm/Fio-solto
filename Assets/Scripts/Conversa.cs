@@ -7,10 +7,11 @@ using UnityEngine;
 
 /// Fala de uma pessoa: guarda a fila do que ela escreveu e toca a voz de onde ela está. A voz é montada fora do quadro, em Voz.cs.
 public class Boca : MonoBehaviour {
-    public const int MostWaiting = 3; AudioSource src; AudioClip clip; readonly ConcurrentQueue<float[]> ready = new ConcurrentQueue<float[]>(); readonly Queue<string> texts = new Queue<string>(); volatile bool making; public Voz.Tom tom; public int spoken; bool own;
+    public const int MostWaiting = 3; AudioSource src; AudioClip clip; readonly ConcurrentQueue<float[]> ready = new ConcurrentQueue<float[]>(); readonly Queue<string> texts = new Queue<string>(); volatile bool making; public Voz.Tom tom; public int spoken; bool own; string whose;
     public bool Talking => src && src.isPlaying; public bool Busy => Talking || making || texts.Count > 0 || !ready.IsEmpty;
     public static Boca Of(GameObject g, string name, float height, bool own) {
-        var b = g.GetComponentInChildren<Boca>(true); if (b) return b; var t = new GameObject("Boca").transform; t.SetParent(g.transform, false); t.localPosition = new Vector3(0, height, 0); b = t.gameObject.AddComponent<Boca>(); var k = Look.Of(name); b.own = own; b.tom = Voz.TomDe(name, k.big, k.strong, k.small);
+        var b = g.GetComponentInChildren<Boca>(true); if (b && b.whose == name) return b; if (b) Destroy(b.gameObject); // trocou de nome: a voz é outra
+        var t = new GameObject("Boca").transform; t.SetParent(g.transform, false); t.localPosition = new Vector3(0, height, 0); b = t.gameObject.AddComponent<Boca>(); var k = Look.Of(name); b.own = own; b.whose = name; b.tom = Voz.TomDe(name, k.big, k.strong, k.small);
         var s = b.src = t.gameObject.AddComponent<AudioSource>(); s.playOnAwake = false; s.spatialBlend = own ? 0 : .8f; s.rolloffMode = AudioRolloffMode.Linear; s.minDistance = 4; s.maxDistance = 75; s.dopplerLevel = 0; s.priority = 20; return b;
     }
     public void Say(string s) { if (texts.Count < MostWaiting) texts.Enqueue(s); }

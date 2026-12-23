@@ -60,7 +60,7 @@ public partial class Game {
     // ---------- abrir, entrar e sair ----------
     bool OpenRoom() {
         if (Online) return true; if (test) try { door = new Door(BasePort); } catch (Exception e) { Debug.LogWarning("Sala: " + e.Message); door = null; return false; } // a tomada comum só existe nos testes: no jogo só entra quem foi convidado pela Steam
-        roomUp = true; myId = 1; roomId = Guid.NewGuid().ToString("N"); roomMsg = ""; Application.runInBackground = true; Card(); return true;
+        roomUp = true; given = ""; myId = 1; roomId = Guid.NewGuid().ToString("N"); roomMsg = ""; Application.runInBackground = true; Card(); return true;
     }
     void Card() { if (door != null) door.card = Application.version + "|" + MyName + "|" + (mates.Count + 1) + "|" + door.port + "|" + roomId; if (Hosting && !test) Vapor.Host(Application.version, MyName); }
     void CloseRoom(string why) { if (!Hosting) return; var bye = Pack('X', w => w.Write(why)); foreach (var m in mates.ToArray()) { m.link.Send(bye); Gone(m, false); } foreach (var (l, _) in knocking) l.Close(); knocking.Clear(); Vapor.Unhost(); door?.Shut(); door = null; roomUp = false; Application.runInBackground = test; Save(); }
@@ -94,10 +94,10 @@ public partial class Game {
     static string Line(BinaryReader r) { var s = r.ReadString(); return (s.Length > 200 ? s.Substring(0, 200) : s).Replace("<", ""); }
     /// Guarda o meu galpão e entra no do outro.
     void Enter(Link l, int id) {
-        Save(); up = l; myId = id; Guest = true; joined = false; roomMsg = ""; Application.runInBackground = true; float t0 = Time.realtimeSinceStartup; Wipe(); Setup(false); if (test) Debug.Log("TEMPO montar o galpão " + (Time.realtimeSinceStartup - t0)); player.Teleport(Born(id)); player.LookAt(new Vector3(0, 2.4f, -6)); Open(Screen2.None); Say("Entrando na sala...");
+        Save(); up = l; myId = id; given = ""; Guest = true; joined = false; roomMsg = ""; Application.runInBackground = true; float t0 = Time.realtimeSinceStartup; Wipe(); Setup(false); if (test) Debug.Log("TEMPO montar o galpão " + (Time.realtimeSinceStartup - t0)); player.Teleport(Born(id)); player.LookAt(new Vector3(0, 2.4f, -6)); Open(Screen2.None); Say("Entrando na sala...");
     }
     void Leave(string why) {
-        if (!Guest) return; up?.Close(); up = null; Vapor.Abandon(); foreach (var m in mates) if (m) Destroy(m.gameObject); mates.Clear(); Guest = false; myId = 1; Application.runInBackground = test; Wipe(); Setup(!test); roomMsg = why; toastT = popT = 0; Open(Screen2.Room);
+        if (!Guest) return; up?.Close(); up = null; Vapor.Abandon(); foreach (var m in mates) if (m) Destroy(m.gameObject); mates.Clear(); Guest = false; given = ""; myId = 1; Application.runInBackground = test; Wipe(); Setup(!test); roomMsg = why; toastT = popT = 0; Open(Screen2.Room);
     }
 
     // ---------- procurar salas ----------
@@ -110,7 +110,7 @@ public partial class Game {
 
     /// Uma vez por quadro, antes de tudo.
     void Net() {
-        if (hostSoon) { hostSoon = false; OpenRoom(); } if (kickSoon) { var m = kickSoon; kickSoon = null; m.link.Send(Pack('X', w => w.Write("O dono da sala tirou você."))); Vapor.Bar(m.link); Gone(m); }
+        TickSwap(); if (hostSoon) { hostSoon = false; OpenRoom(); } if (kickSoon) { var m = kickSoon; kickSoon = null; m.link.Send(Pack('X', w => w.Write("O dono da sala tirou você."))); Vapor.Bar(m.link); Gone(m); }
         if (leaveSoon != null) { var s = leaveSoon; leaveSoon = null; if (Hosting) CloseRoom("O dono fechou a sala."); else Leave(s); }
         TickSteam(); TickJoin(); TickSearch(); if (Hosting) HostTick(); else if (Guest) GuestTick();
     }
@@ -132,7 +132,7 @@ public partial class Game {
         try {
             using var r = new BinaryReader(new MemoryStream(b)); if (r.ReadByte() != 'h' || r.ReadString() != Magic) { l.Close(); return; } string v = r.ReadString(), n = CleanName(r.ReadString()); if (n == "") n = "Vizinho";
             if (v != Application.version) { No("Versões diferentes: a sala usa a " + Application.version + ". Feche e abra o jogo para ele se atualizar."); return; } if (mates.Count + 1 >= Most) { No("A sala está cheia: já são " + Most + "."); return; }
-            int id = 2; while (mates.Exists(m => m.id == id)) id++; string n0 = n; for (int k = 2; n == MyName || mates.Exists(m => m.nick == n); k++) n = (n0.Length > 12 ? n0.Substring(0, 12) : n0) + " " + k;
+            int id = 2; while (mates.Exists(m => m.id == id)) id++; n = Unique(n, id);
             var a = Mate.Make(id, n, Born(id)); a.link = l; l.limit = 32 << 10; a.cab = new int[cables.Count]; a.dirt = new int[dust.Count]; a.rest = new int[cables.Count]; Array.Fill(a.cab, -1); Array.Fill(a.dirt, -1); l.Send(Pack('w', w => { w.Write((byte)id); w.Write(print); })); for (int i = log.Count - 1; i >= 0; i--) { string s = log[i]; l.Send(Pack('L', w => w.Write(s))); }
             Everyone(() => Say(n + " chegou para ajudar.")); Sound(780, .2f); mates.Add(a); JoinTeam(id, n); Card();
         } catch (Exception) { l.Close(); }
@@ -151,6 +151,7 @@ public partial class Game {
             case 'c': { int n = r.ReadByte(); for (int i = 0; i < n; i++) { int d = r.ReadUInt16(); float v = Mathf.Clamp(F1(r), 0, 2); if (d < dust.Count) As(m, () => Clean(dust[d], v)); } return n > 0; }
             case 'b': { int id = r.ReadByte(); if (Up.All.ContainsKey((U)id)) As(m, () => Buy((U)id)); return true; }
             case 'j': { var s = CleanLine(r.ReadString()); if (s != "" && m.talk.Ok(6)) Spread(m.id, s); return false; }
+            case 'i': { var s = CleanName(r.ReadString()); if (s == "") return false; if (m.renames.Ok(20)) Rename(m, s); else m.link.Send(Pack('T', w => w.Write("Calma: espere um pouco para trocar de nome de novo."))); return true; }
             case 'd': { int k = r.ReadByte(); As(m, () => PickRole(k)); return true; }
             case 'o': As(m, SwapOrder); return true; case 'r': Refill(); return true; case 'n': { int id = r.ReadByte(); As(m, () => BuyPack((U)id)); return true; } case 's': data.sips = Mathf.Max(0, data.sips - 1); return true; case 'g': data.sprays = Mathf.Max(0, data.sprays - 1); return true;
             case 'f': { int k = r.ReadByte(); if (k < racks.Count) As(m, () => Mend(racks[k])); return true; }
@@ -207,6 +208,7 @@ public partial class Game {
             case 'O': if (player.ride) { player.Leave(); Buzz("Outra pessoa pegou primeiro."); } return null;
             case 'Y': { int c = r.ReadByte(), uid = r.ReadInt32(), tl = r.ReadByte(); if (carry != c) turn = 0; carry = c; moving = uid == 0 ? null : machines.Find(x => x.uid == uid); if (carry == 0) HideGhost(); if (tl < 7) tool = tl; return null; }
             case 'V': { var v = R3(r); string s = CleanName(r.ReadString()); Bumped(Vector3.ClampMagnitude(v, 2), s, r.ReadBoolean()); return null; }
+            case 'A': { int id = r.ReadByte(); string s = CleanName(r.ReadString()); if (s != "") Called(id, s); return null; }
             case 'J': { int id = r.ReadByte(); Heard(id, CleanLine(r.ReadString())); return null; }
             case 'Z': hostDigest = r.ReadString(); hostShapes = r.ReadBytes(8 << 20); return null;
         }
@@ -217,7 +219,7 @@ public partial class Game {
     void Homes() { int lit = World.Lit(Linked); while (litHouses < lit) LightHouse(litHouses++); while (litHouses > lit) DarkHouse(--litHouses); }
     void State(byte[] b) {
         using var r = new BinaryReader(new MemoryStream(b)); switch ((char)r.ReadByte()) {
-            case 'I': { int n = r.ReadByte(); var ids = new HashSet<int>(); for (int i = 0; i < n; i++) { int id = r.ReadByte(); string s = CleanName(r.ReadString()); if (id == myId || id < 1 || id > Most) continue; ids.Add(id); var m = mates.Find(x => x.id == id); if (m && m.nick != s) { mates.Remove(m); Destroy(m.gameObject); m = null; } if (!m) mates.Add(Mate.Make(id, s, Born(id))); } foreach (var m in mates.ToArray()) if (!ids.Contains(m.id)) { m.Mount(null); foreach (var p in m.held) p.held = false; mates.Remove(m); Destroy(m.gameObject); } break; }
+            case 'I': { int n = r.ReadByte(); var ids = new HashSet<int>(); for (int i = 0; i < n; i++) { int id = r.ReadByte(); string s = CleanName(r.ReadString()); if (id == myId) given = s; if (id == myId || id < 1 || id > Most) continue; ids.Add(id); var m = mates.Find(x => x.id == id); if (m && m.nick != s) { mates.Remove(m); Destroy(m.gameObject); m = null; } if (!m) mates.Add(Mate.Make(id, s, Born(id))); } foreach (var m in mates.ToArray()) if (!ids.Contains(m.id)) { m.Mount(null); foreach (var p in m.held) p.held = false; mates.Remove(m); Destroy(m.gameObject); } break; }
             case 'U': for (int i = 0; i < 64; i++) data.up[i] = r.ReadByte(); break;
             case 'K': {
                 int n = r.ReadUInt16(), fall = 0; var l = new List<Parcel>(); for (int i = 0; i < n; i++) { int uid = r.ReadInt32(); var id = (U)r.ReadByte(); var at = R3(r); var p = boxes.Find(x => x.uid == uid); if (!p) { int s = 0; while (s < 200 && (World.ParcelAt(s) - at).sqrMagnitude > .01f) s++; p = World.MakeParcel(id, s); p.uid = uid; p.home = at; if (joined) p.wait = .15f + Mathf.Min(fall++, 6) * .25f; else p.Land(); } else if ((p.home - at).sqrMagnitude > .0001f) { p.home = at; p.Land(); } l.Add(p); }

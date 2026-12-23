@@ -1,4 +1,15 @@
-﻿FIO SOLTO - versão 0.24 (emotes)
+﻿FIO SOLTO - versão 0.25 (três saves)
+
+NOVO NA 0.25
+- Três saves: no menu, TROCAR DE SAVE mostra os três galpões, com cabos ligados, sinal, tempo de jogo e a última data. JOGAR abre sozinho, ABRIR ONLINE abre a sala com aquele save.
+- O progresso que você já tinha é o Save 1. O jogo lembra o último save usado.
+- "apagar" zera um save só e pede confirmação. Ele substitui o antigo RECOMEÇAR DO ZERO.
+- Em JOGAR COM AMIGOS também dá para escolher o save antes de ABRIR SALA. Com a sala aberta não dá para trocar de save.
+- Trocar o nome: botão NOME no menu, ou "trocar nome" dentro da sala, mesmo com os amigos jogando. O nome escolhe o personagem e a voz. Se o nome já existe na sala, ganha um número.
+- Rostos mais nítidos: texturas com o dobro do tamanho e pessoas desenhadas com mais linhas que o cenário. O estilo PS1 continua o mesmo.
+  Em F4, "Nitidez das pessoas" vai de 1x (como era antes) a 4x.
+- Corrigido: o contador de casas com sinal voltava a zero ao abrir o jogo.
+- Para jogar com amigos, todos precisam estar na versão 0.25.
 
 NOVO NA 0.24
 - Emotes: aperte Z, escolha com o mouse ou com os números de 1 a 8. A e D trocam a página. São 24, e os amigos na sala também veem.
@@ -83,7 +94,7 @@ NOVO NA 0.12
 NOVO NA 0.11
 - Para abrir ou entrar numa sala é preciso escrever o nome. O retrato ao lado mostra o seu personagem na hora.
 - O mesmo nome dá sempre o mesmo personagem, em todos os computadores. Acento e maiúscula não fazem diferença.
-- O nome Victor usa o personagem feito a partir de foto. O rosto de cada personagem de foto vai no jogo como uma textura pequena, de 128x128.
+- O nome Victor usa o personagem feito a partir de foto. O rosto de cada personagem de foto vai no jogo como uma textura pequena, de 256x256.
 
 ESTILO PS1
 - Vem ligado. Para voltar ao visual anterior: Esc > Gráficos > PS1.
@@ -94,7 +105,7 @@ ESTILO PS1
 SERVIÇO EM TURMA
 Até 8 pessoas no mesmo bairro, com o mesmo dinheiro e a mesma vendinha.
 Todos precisam da mesma versão e do Steam aberto, cada um com a sua própria conta.
-- Quem abre: Esc > JOGAR COM AMIGOS > ABRIR SALA. A lista de amigos do Steam aparece ao lado: clique em convidar.
+- Quem abre: Esc > JOGAR COM AMIGOS, escolha o save e clique em ABRIR SALA. A lista de amigos do Steam aparece ao lado: clique em convidar.
 - Quem entra: abra o Fio Solto ANTES de aceitar. O convite aparece em Esc > JOGAR COM AMIGOS; clique em ENTRAR.
 - Ninguém entra sem convite, nem quem você tirou da sala.
 - O Steam mostra "Spacewar" enquanto você joga: é o nome do programa de teste da Valve que o jogo usa. É normal.
@@ -153,7 +164,7 @@ Rack nota 10: cheio, todo preso com velcro, frio e sem poeira.
 Fiado: a vendinha deixa o saldo negativo até o limite da caderneta. Sem juros.
 Energia: acima do limite, o disjuntor cai em 45 s (mais, com o disjuntor novo).
 Calor: o rack perde força a 38 graus e desliga a 55.
-O progresso é salvo sozinho. O das versões 0.5 a 0.7 continua valendo; as máquinas antigas são montadas sozinhas.
+O progresso é salvo sozinho, em um dos três saves. O das versões 0.5 a 0.7 continua valendo; as máquinas antigas são montadas sozinhas.
 Luz da porta: âmbar com uma ponta, verde com o cabo certo ligado, vermelha no erro.
 
 Letras das telas: Lilita One, Patrick Hand e Barlow Semi Condensed, com licença livre SIL OFL (pasta Licencas).

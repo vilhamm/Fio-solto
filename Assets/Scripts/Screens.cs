@@ -7,14 +7,14 @@ public partial class Game {
     string toast = "", pop = ""; float toastT, popT; int area, conTab, conSector; U pick = U.Bota; readonly Dictionary<int, GUIStyle> styles = new Dictionary<int, GUIStyle>(); float W; const float H = 1080;
 
     void Keys() {
-        CountFps();
+        CountFps(); if (swapTo >= 0) return;
         if (Input.GetKeyDown(KeyCode.F4) && (screen == Screen2.None || screen == Screen2.Menu || screen == Screen2.Psx)) { PsxPanel(); return; }
         if (screen == Screen2.Psx && Input.GetKeyDown(KeyCode.Escape)) { PsxPanel(); return; }
         if (screen == Screen2.Chat) { if (!Input.GetKey(KeyCode.Return) && !Input.GetKey(KeyCode.KeypadEnter)) chatArm = true; if (Input.GetKeyDown(KeyCode.Escape)) { typing = ""; CloseChat(); } return; }
         if (screen == Screen2.Emote) { if (Input.GetKeyDown(KeyCode.Escape)) Open(Screen2.None); else if (Input.GetKeyDown(KeyCode.Z)) { if (emLast > 0) PlayEmote(emLast); else Open(Screen2.None); } else EmoteKeys(); return; }
         if (screen == Screen2.None && Input.GetKeyDown(KeyCode.Z)) { Wheel(); return; }
         if (screen == Screen2.None && Time.frameCount > chatFrame + 1 && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) { OpenChat(); return; }
-        if (Input.GetKeyDown(KeyCode.Escape) && Time.frameCount > chatFrame + 1) Open(screen == Screen2.None || screen == Screen2.Room ? Screen2.Menu : Screen2.None);
+        if (Input.GetKeyDown(KeyCode.Escape) && Time.frameCount > chatFrame + 1) Open(screen == Screen2.Nome ? nameFrom : screen == Screen2.None || screen == Screen2.Room || screen == Screen2.Saves ? Screen2.Menu : Screen2.None);
         else if (Input.GetKeyDown(KeyCode.Tab) && (screen == Screen2.None || screen == Screen2.Shop)) TabKey();
         else if (Input.GetKeyDown(KeyCode.C) && (screen == Screen2.None || screen == Screen2.Console)) Open(screen == Screen2.Console ? Screen2.None : Screen2.Console);
         else if (Input.GetKeyDown(KeyCode.N) && (screen == Screen2.None || screen == Screen2.Turno)) Open(screen == Screen2.Turno ? Screen2.None : Screen2.Turno);

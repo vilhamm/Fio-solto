@@ -5,7 +5,7 @@ using UnityEngine;
 public partial class Corredor {
     const string Hint = "WASD anda, mouse olha, Shift corre\n1 parado, 2 andando, 3 ataque, 0 automático\nF4 ajusta o estilo, Esc volta ao jogo"; Transform actor; Boneco who; int act; float actT, step, turnTo; Vector3 real; float realYaw;
     static readonly float[] Script = { 4, 0, 3.6f, 1, 1.25f, 2, 2, 0, 1.25f, 2 }; int beat;
-    void Cast() { actor = new GameObject("Victor").transform; who = new Boneco(actor); real = actor.position = new Vector3(.1f, 0, 6.4f); realYaw = 180; actor.rotation = Quaternion.Euler(0, 180, 0); }
+    void Cast() { actor = new GameObject("Victor").transform; who = new Boneco(actor); Psx.Mark(actor); real = actor.position = new Vector3(.1f, 0, 6.4f); realYaw = 180; actor.rotation = Quaternion.Euler(0, 180, 0); }
     void Keys() {
         for (int k = 0; k < 4; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { act = k; actT = 0; beat = 0; }
         float dt = Time.deltaTime; actT += dt; int mode = act - 1; if (act == 0) { if (actT > Script[beat * 2]) { actT = 0; beat = (beat + 1) % (Script.Length / 2); } mode = (int)Script[beat * 2 + 1]; } else if (act == 3 && actT > Boneco.Golpe + .6f) actT = 0;
