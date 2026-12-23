@@ -113,7 +113,7 @@ public partial class Game : MonoBehaviour {
         if (held.Contains(p.Other) && !Has(U.Par)) { Buzz("As duas pontas do mesmo cabo só com o Par casado, da vendinha."); return false; }
         if (!Fits(p)) { Buzz(Capacity == 1 ? "Uma ponta por vez. O pregador de varal, da vendinha, leva mais." : "Sem lugar para mais uma ponta."); return false; }
         if (p.cable.knots > 0) { if (!who) OpenKnot(p); return false; }
-        bool first = !p.cable.loose; p.cable.Release(); p.parked = false; p.held = true; p.by = who; held.Add(p); if (first) Settle(); Sound(420, .07f); if (tool > 1) tool = 0; return true;
+        bool first = !p.cable.loose; p.cable.Release(); p.parked = false; p.held = true; p.taut = 0; p.by = who; held.Add(p); if (first) Settle(); Sound(420, .07f); if (tool > 1) tool = 0; return true;
     }
     /// Braçada: depois da ponta escolhida, leva junto as vizinhas livres e sem nó.
     public void Armful(Plug p) {
@@ -167,7 +167,7 @@ public partial class Game : MonoBehaviour {
         if (carry > 0) { Buzz("Mãos ocupadas. [Q] devolve o que você está carregando."); return false; }
         if (held.Contains(p.Other) && !Has(U.Par)) { Buzz("Solte a outra ponta deste cabo antes."); return false; }
         if (!Fits(p)) { Buzz("Solte uma ponta da mão antes de tirar este cabo."); return false; }
-        int was = Linked; bool on = c.done; if (c.tied) { c.Untie(); data.ties++; } c.done = false; port.plug = null; p.port = null; p.at = -99; p.held = true; p.by = who; held.Add(p); if (tool > 1) tool = 0;
+        int was = Linked; bool on = c.done; if (c.tied) { c.Untie(); data.ties++; } c.done = false; port.plug = null; p.port = null; p.at = -99; p.held = true; p.taut = 0; p.by = who; held.Add(p); if (tool > 1) tool = 0;
         if (on) for (int i = (was - 1) * World.houses.Count / cables.Count; i < was * World.houses.Count / cables.Count; i++) { DarkHouse(i); litHouses = Mathf.Min(litHouses, i); }
         c.Seat(p.end); port.Show(); if (p.Other.port) p.Other.port.Show(); Sound(240, .1f); Say("Ponta " + port.Label + " na mão. Ela volta para a mesma porta."); Changed(); return true;
     }
@@ -256,8 +256,13 @@ public partial class Game : MonoBehaviour {
         slowT += dt; if (slowT > .5f) { slowT = 0; foreach (var r in racks) r.Refresh(); foreach (var s in sectors) s.Refresh(); foreach (var r in racks) r.near = (r.transform.position - player.transform.position).sqrMagnitude < 260; foreach (var p in ports) p.Show(); Recount(); Shadows(); Knots(); var eye = player.cam.transform.position; foreach (var c in cables) c.Near(eye); foreach (var r in racks) r.labels.SetActive((r.transform.position - eye).sqrMagnitude < 170); } saveT += dt; if (saveT > 20) { saveT = 0; Save(); }
         if (!Guest) { Slip(); foreach (var m in mates) As(m, Slip); } Guides(); PortLights();
     }
+    /// Esticado demais, o cabo escapa da mão: na hora se passou muito, ou depois de meio segundo se passou pouco (ele pode ainda estar sendo puxado).
     void Slip() {
-        for (int i = held.Count - 1; i >= 0; i--) { var p = held[i]; if ((p.Other.port || p.Other.parked || p.Other.held && p.Other.by != p.by) && Vector3.Distance(p.cable.End(p.end), p.cable.End(1 - p.end)) > p.cable.length * 1.02f + .7f) { held.RemoveAt(i); p.held = false; Buzz("O cabo esticou até o fim e escapou da mão."); } }
+        for (int i = held.Count - 1; i >= 0; i--) {
+            var p = held[i]; float d = p.Other.port || p.Other.parked || p.Other.held && p.Other.by != p.by ? Vector3.Distance(p.cable.End(p.end), p.cable.End(1 - p.end)) : 0, most = p.cable.length * 1.02f + .7f;
+            if (d <= most) { p.taut = 0; continue; } p.taut += Mathf.Min(Time.deltaTime, .1f); if (p.taut < .5f && d < most * 1.2f) continue;
+            p.taut = 0; held.RemoveAt(i); p.held = false; Buzz("O cabo esticou até o fim e escapou da mão.");
+        }
     }
     /// O disjuntor aguenta 45 s acima do limite antes de cair.
     void Overload(float dt) {

@@ -19,14 +19,16 @@ public class Mate : MonoBehaviour {
         var m = new GameObject("Vizinho " + id).AddComponent<Mate>(); m.id = id; m.nick = nick; m.look = Look.Of(nick); m.goal = at; m.transform.position = at; m.Model(); return m;
     }
     void Model() { Look.Low = look.lowpoly; try { Parts(); } finally { Look.Low = false; } }
-    Transform rear; Boneco psx; int tickSeen = -1; float strike = -9, seconds; bool was; public bool hitting;
+    Transform rear; public Boneco psx; int tickSeen = -1; float strike = -9, seconds; bool was; public bool hitting;
     /// Tecla V de quem está do outro lado: começa um golpe, um de cada vez.
     public void Strike(bool on) { hitting = on; if (on && !was && Time.time - strike > Boneco.Golpe) { strike = Time.time; landed = false; } was = on; } public bool landed = true; public float Since => Time.time - strike; public bool Striking => Time.time - strike < Boneco.Golpe;
     /// Boneco no estilo PS1: as mesmas juntas do outro, com malha e poses próprias.
     void PsxParts() {
-        own = new List<Mesh>(); psx = new Boneco(transform, look.big, look.bald, look.strong); body = psx.body; head = psx.head; for (int i = 0; i < 2; i++) { legs[i] = new Limb { a = psx.thigh[i], b = psx.shin[i], la = Boneco.La, lb = Boneco.Lb }; arms[i] = new Limb { a = psx.arm[i], b = psx.fore[i], la = Boneco.Ua, lb = Boneco.Ub }; feet[i] = psx.boot[i]; palms[i] = new GameObject("Mao").transform; palms[i].SetParent(transform, false); } Eyes();
+        own = new List<Mesh>(); psx = new Boneco(transform, look.big, look.bald, look.strong, look.small); body = psx.body; head = psx.head; for (int i = 0; i < 2; i++) { legs[i] = new Limb { a = psx.thigh[i], b = psx.shin[i], la = psx.la, lb = psx.lb }; arms[i] = new Limb { a = psx.arm[i], b = psx.fore[i], la = psx.ua, lb = psx.ub }; feet[i] = psx.boot[i]; palms[i] = new GameObject("Mao").transform; palms[i].SetParent(transform, false); } Eyes();
     }
-    void Eyes() { eye = new GameObject("Olhar").transform; eye.SetParent(transform, false); eye.localPosition = new Vector3(0, 1.62f, 0); var hand = new GameObject("Ferramenta").transform; hand.SetParent(eye, false); hand.localPosition = new Vector3(.3f, -.36f, .5f); World.MakeTools(hand, tools, out jet); jet.SetActive(false); Show(); }
+    /// Quanto o Trevisol é mais baixo. Só o desenho desce: a mira, o alcance e a colisão são os mesmos de todos.
+    public const float Short = .90f; float Gaze => (ride && ride.kind == U.Bike ? 1.84f - (look.small ? .33f : 0) : look.small ? .76f : 1.62f); public float Tag => look.small ? (ride && ride.kind == U.Bike ? 1.72f : 1.14f) : 2.02f; public float Far => look.small ? .3f : .55f;
+    void Eyes() { eye = new GameObject("Olhar").transform; eye.SetParent(transform, false); eye.localPosition = new Vector3(0, Gaze, 0); var hand = new GameObject("Ferramenta").transform; hand.SetParent(eye, false); hand.localPosition = new Vector3(.3f, -.36f, look.small ? .32f : .5f); World.MakeTools(hand, tools, out jet); jet.SetActive(false); Show(); }
     /// Doze poses por segundo, sem meio-termo.
     void PsxStep(bool bike, int way) {
         seconds += Time.deltaTime; int t = Mathf.FloorToInt(seconds * Mathf.Max(1, Psx.A.quadros)); if (t == tickSeen) return; tickSeen = t; bool busy = bike || carry > 0 || tool > 0 || held.Count > 0 || ride;
@@ -56,7 +58,7 @@ public class Mate : MonoBehaviour {
     public void Freeze() { enabled = false; if (psx != null) { psx.Pose(Boneco.Modo.Parado, 0, 0); psx.head.localRotation = Quaternion.identity; } else Stand(false, 1); }
     void Show() {
         bool cart = ride && ride.kind == U.Feira; for (int i = 0; i < tools.Length; i++) if (tools[i] && tools[i].activeSelf != (i == tool && carry == 0 && !cart)) tools[i].SetActive(!tools[i].activeSelf);
-        for (int k = 1; k < 3; k++) { if (carry == k && !load[k]) { load[k] = new GameObject("Carga"); load[k].transform.SetParent(transform, false); load[k].transform.localPosition = new Vector3(0, .62f, .72f); World.Model(load[k].transform, k, false); } if (load[k] && load[k].activeSelf != (carry == k)) load[k].SetActive(carry == k); }
+        for (int k = 1; k < 3; k++) { if (carry == k && !load[k]) { load[k] = new GameObject("Carga"); load[k].transform.SetParent(transform, false); load[k].transform.localPosition = new Vector3(0, look.small ? .30f : .62f, look.small ? .60f : .72f); World.Model(load[k].transform, k, false); } if (load[k] && load[k].activeSelf != (carry == k)) load[k].SetActive(carry == k); }
     }
     /// Posição nova que chegou pela rede.
     public void Pose(Vector3 p, float y, float pt) { goal = p; yaw = y; pitch = Mathf.Clamp(pt, -85, 85); if (!placed || (p - transform.position).sqrMagnitude > 16) { placed = true; transform.position = p; transform.rotation = Quaternion.Euler(0, y, 0); tilt = pitch; } }
@@ -68,22 +70,22 @@ public class Mate : MonoBehaviour {
     void Update() => Step();
     public void Step() {
         float dt = Time.deltaTime, f = guide ? 1 : 1 - Mathf.Exp(-dt * 16); var was = transform.position; transform.position = Vector3.Lerp(was, goal, f); transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, yaw, 0), f); tilt = Mathf.Lerp(tilt, pitch, f); eye.localRotation = guide ? guide.localRotation : Quaternion.Euler(tilt, 0, 0);
-        bool bike = ride && ride.kind == U.Bike; eye.localPosition = new Vector3(0, bike ? 1.84f : 1.62f, 0); if (!guide) Carry(); Show(); if (jet.activeSelf != wet) jet.SetActive(wet); if (wet) { float len = Up.JetLen[Game.I.Lv(U.Jato)]; if (Physics.Raycast(eye.position, eye.forward, out var w, len, Player.Mask, QueryTriggerInteraction.Ignore)) len = w.distance; jet.transform.localScale = new Vector3(1, 1, len); }
+        bool bike = ride && ride.kind == U.Bike; eye.localPosition = new Vector3(0, Gaze, 0); if (!guide) Carry(); Show(); if (jet.activeSelf != wet) jet.SetActive(wet); if (wet) { float len = Up.JetLen[Game.I.Lv(U.Jato)]; if (Physics.Raycast(eye.position, eye.forward, out var w, len, Player.Mask, QueryTriggerInteraction.Ignore)) len = w.distance; jet.transform.localScale = new Vector3(1, 1, len); }
         var d = transform.position - was; d.y = 0; float v = dt > 0 ? d.magnitude / dt : 0; gait += d.magnitude * (bike ? 2.2f : 3.4f); amount = Mathf.Lerp(amount, Mathf.Clamp01(v / 2.4f), 1 - Mathf.Exp(-dt * 9)); int way = v < .05f || Vector3.Dot(d, transform.forward) >= -.2f * d.magnitude ? 1 : -1; if (psx != null) PsxStep(bike, way); else Stand(bike, way);
     }
     void Stand(bool bike, int way) {
-        float up = look.tall + (bike ? .2f : Mathf.Abs(Mathf.Cos(gait)) * .02f * amount - .02f); body.localPosition = new Vector3(0, up, 0); body.localRotation = Quaternion.Euler(bike ? 12 : 4 * amount, 0, 0); head.localPosition = new Vector3(0, 1.54f + up, bike ? .2f : .02f * amount); head.localRotation = Quaternion.Euler(Mathf.Clamp(tilt, -45, 40), 0, 0);
+        bool low = look.small; float up = look.tall + (bike ? (low ? .78f : .2f) : Mathf.Abs(Mathf.Cos(gait)) * .02f * amount - .02f); body.localPosition = new Vector3(0, up, 0); body.localRotation = Quaternion.Euler(bike ? 12 : 4 * amount, 0, 0); head.localPosition = new Vector3(0, (low ? .635f : 1.54f) + up, bike ? .2f : .02f * amount); head.localRotation = Quaternion.Euler(Mathf.Clamp(tilt, -45, 40), 0, 0);
         if (rear) { rear.localRotation = Quaternion.Euler(0, Mathf.Sin(gait) * 7 * amount, Mathf.Sin(gait) * 9 * amount); rear.localScale = new Vector3(1, 1 + .06f * amount * Mathf.Cos(gait * 2), 1); }
         Vector3 At(float x, float y, float z) => transform.TransformPoint(new Vector3(x, y, z)); bool cart = ride && ride.kind == U.Feira, both = carry > 0 || cart || bike, one = tool > 0 || held.Count > 0;
         for (int i = 0; i < 2; i++) {
-            int s = i == 0 ? -1 : 1; float g = gait * way + i * Mathf.PI; float lx = psx != null ? psx.HipX : .09f; var foot = bike ? At(s * .1f, .3f + .13f * Mathf.Sin(g), .12f + .13f * Mathf.Cos(g)) : At(s * (lx + .01f), .1f + Mathf.Max(0, Mathf.Sin(g)) * .13f * amount, Mathf.Cos(g) * .27f * amount); foot = legs[i].Bend(At(s * lx, (psx != null ? .92f : .87f) + up, 0), foot, transform.forward); feet[i].SetPositionAndRotation(foot, transform.rotation * Quaternion.Euler(bike ? 0 : Mathf.Cos(g) * -14 * amount, s * 5, 0));
-            var hand = both ? At(s * (carry > 0 ? .33f : .24f), carry > 0 ? .85f : bike ? 1.14f : .98f, carry > 0 ? .42f : bike ? .46f : .5f) : one && i == 1 ? eye.TransformPoint(new Vector3(.3f, -.37f, .46f)) : held.Count > 1 && i == 0 ? eye.TransformPoint(new Vector3(-.3f, -.4f, .46f)) : At(s * (look.big ? .45f : look.strong ? .39f : .27f), look.big || look.strong ? .96f : .9f, .04f - Mathf.Cos(g) * .2f * amount); if (Striking && !both) { float k = Boneco.Tick(Time.time - strike) / Boneco.Golpe; hand = k < .36f ? At(s * .32f, 1.75f, .1f) : k < .66f ? At(s * .14f, 1.3f, .6f) : hand; }
-            hand = arms[i].Bend(At(s * .205f * look.wide, 1.38f + up, bike ? .1f : 0), hand, transform.rotation * new Vector3(s * .5f, -1, -.6f)); palms[i].SetPositionAndRotation(hand, arms[i].b.rotation);
+            int s = i == 0 ? -1 : 1; float g = gait * way + i * Mathf.PI; float lx = psx != null ? psx.HipX : .09f; var foot = bike ? At(s * .1f, .3f + .13f * Mathf.Sin(g), .12f + .13f * Mathf.Cos(g)) : At(s * (lx + .01f), .1f + Mathf.Max(0, Mathf.Sin(g)) * (low ? .05f : .13f) * amount, Mathf.Cos(g) * (low ? .10f : .27f) * amount); foot = legs[i].Bend(At(s * lx, (low ? .29f : psx != null ? .92f : .87f) + up, 0), foot, transform.forward); feet[i].SetPositionAndRotation(foot, transform.rotation * Quaternion.Euler(bike ? 0 : Mathf.Cos(g) * -14 * amount, s * 5, 0));
+            var hand = both ? At(s * (carry > 0 ? .33f : .24f), carry > 0 ? (low ? .42f : .85f) : bike ? 1.14f : .98f, carry > 0 ? .42f : bike ? .46f : .5f) : one && i == 1 ? eye.TransformPoint(new Vector3(.3f, -.37f, low ? .28f : .46f)) : held.Count > 1 && i == 0 ? eye.TransformPoint(new Vector3(-.3f, -.4f, low ? .28f : .46f)) : At(s * (look.big ? .45f : look.strong ? .39f : .27f), low ? .26f : look.big || look.strong ? .96f : .9f, .04f - Mathf.Cos(g) * .2f * amount); if (Striking && !both) { float k = Boneco.Tick(Time.time - strike) / Boneco.Golpe; hand = k < .36f ? At(s * .32f, 1.75f, .1f) : k < .66f ? At(s * .14f, 1.3f, .6f) : hand; }
+            hand = arms[i].Bend(At(s * .205f * look.wide, (low ? .48f : 1.38f) + up, bike ? .1f : 0), hand, transform.rotation * new Vector3(s * .5f, -1, -.6f)); palms[i].SetPositionAndRotation(hand, arms[i].b.rotation);
         }
     }
     void LateUpdate() {
         if (held.Count == 0) return; var me = transform.position; World.Reach(me); var cart = ride && ride.kind == U.Feira ? ride.transform : null;
-        for (int i = 0; i < held.Count; i++) held[i].cable.Pin(held[i].end, World.Hand(me, Player.HandAt(i, held.Count, tool, transform, eye, cart, .55f)));
+        for (int i = 0; i < held.Count; i++) held[i].cable.Pin(held[i].end, World.Hand(me, Player.HandAt(i, held.Count, tool, transform, eye, cart, Far, look.small)));
     }
 }
 
@@ -136,5 +138,5 @@ public partial class Game {
     /// Caixa com um texto para passar aos amigos e o botão de copiar.
     void Copy(Rect q, string s, int size) { Fill(q, Creme, 5); Edge(q, Tinta, 2, 5); T(new Rect(q.x + 14, q.y, q.width - 130, q.height), s, size, Tinta, TextAnchor.MiddleLeft, 1); var k = new Rect(q.xMax - 116, q.center.y - 18, 108, 36); Fill(k, Over(k) ? Ama : Color.white, 5); Edge(k, Tinta, 2, 5); T(k, copied == s ? "copiado" : "copiar", 23, Verm, TextAnchor.MiddleCenter, 3); if (Hit(k)) { copied = s; GUIUtility.systemCopyBuffer = s; } }
     string copied = "";
-    void Nicks() { float k = Screen.height / H; foreach (var m in mates) { var q = player.cam.WorldToScreenPoint(m.transform.position + Vector3.up * 2.02f); if (q.z < .7f || q.z > 60) continue; float x = q.x / k, y = H - q.y / k; int f = Mathf.RoundToInt(Mathf.Lerp(30, 19, q.z / 16)); Ts(new Rect(x - 150, y - 20, 300, 40), m.nick, f, Color.Lerp(m.Tint, Color.white, .45f), TextAnchor.MiddleCenter, 1, new Color(0, 0, 0, .85f)); } }
+    void Nicks() { float k = Screen.height / H; foreach (var m in mates) { var q = player.cam.WorldToScreenPoint(m.transform.position + Vector3.up * m.Tag); if (q.z < .7f || q.z > 60) continue; float x = q.x / k, y = H - q.y / k; int f = Mathf.RoundToInt(Mathf.Lerp(30, 19, q.z / 16)); Ts(new Rect(x - 150, y - 20, 300, 40), m.nick, f, Color.Lerp(m.Tint, Color.white, .45f), TextAnchor.MiddleCenter, 1, new Color(0, 0, 0, .85f)); } }
 }

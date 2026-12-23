@@ -13,7 +13,7 @@ public abstract class Interactable : MonoBehaviour {
 }
 
 public class Plug : Interactable {
-    public Cable cable; public int end; public Port target, port; public bool held, riding, parked, used; public float at = -99; /// Quem segura, quando não é o jogador deste computador.
+    public Cable cable; public int end; public Port target, port; public bool held, riding, parked, used; public float at = -99, taut; /// Quem segura, quando não é o jogador deste computador.
     public Mate by;
     public bool Pinned => held || port || riding || parked;
     public Plug Other => cable.plugs[1 - end];

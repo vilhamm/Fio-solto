@@ -1,4 +1,9 @@
-﻿FIO SOLTO - versão 0.18 (personagem Willian)
+﻿FIO SOLTO - versão 0.19 (personagem Trevisol)
+
+NOVO NA 0.19
+- O nome Trevisol usa um personagem próprio, feito a partir de foto: metade da altura dos outros e a mesma largura. A altura é só visual: visão, alcance, velocidade e colisão são iguais para todos.
+- O cabo não escapa mais da mão na hora em que você pega a segunda ponta com ele ainda sendo puxado.
+- Em terceira pessoa, a câmera desvia dos cabos pendurados nos racks.
 
 NOVO NA 0.18
 - O nome Willian usa um personagem próprio, feito a partir de foto: barba cheia, polo preta e corpo bem musculoso. O corpo é só visual: velocidade, força e colisão são iguais para todos.

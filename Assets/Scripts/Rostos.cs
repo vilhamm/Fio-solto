@@ -10,7 +10,7 @@ public class Look {
     public enum Glasses { Nada, Redondo, Quadrado, Escuro }
     public enum Hat { Nada, Bone, Touca }
     public Color skin = Hex(0xc68a62), hairColor = Hex(0x24160e), eyes = Hex(0x3a2212); public Color? beardColor, shirt, trousers, hatColor;
-    public Hair hair = Hair.Curto; public Beard beard; public Glasses glasses; public Hat hat; public bool earrings, smile, lowpoly, fringe, mole, psx, big, bald, strong; // strong: o molde musculoso; big: o molde largo do boneco PS1
+    public Hair hair = Hair.Curto; public Beard beard; public Glasses glasses; public Hat hat; public bool earrings, smile, lowpoly, fringe, mole, psx, big, bald, strong, small; // small: metade da altura; strong: o molde musculoso; big: o molde largo do boneco PS1
     /// 1 é o normal: largura do rosto, comprimento do rosto, queixo, nariz, sobrancelha, largura do corpo. tall em metros, de -0,08 a 0,08. rear: tamanho do bumbum, 0 é o normal e 1 é gigante.
     public float face = 1, length = 1, jaw = 1, nose = 1, brow = 1, wide = 1, tall, rear;
 
@@ -20,6 +20,7 @@ public class Look {
         ["Nikinho"] = new Look { psx = true, big = true, wide = 1.46f }, // o mesmo, no molde largo e de chapéu, em Nikinho.cs
         ["Biassi"] = new Look { psx = true, bald = true }, // o molde comum, careca, em Biassi.cs
         ["Willian"] = new Look { psx = true, strong = true, wide = 1.36f }, // o molde musculoso, de cabelo alto e barba, em Willian.cs
+        ["Trevisol"] = new Look { psx = true, small = true }, // metade da altura e a mesma largura, em Trevisol.cs
         // ["Fulano|Fulaninho"] = new Look { hair = Hair.Topete, beard = Beard.Cheia, glasses = Glasses.Quadrado, skin = Hex(0xd9a07a), tall = .04f },
     });
 
@@ -162,8 +163,8 @@ public class Studio : MonoBehaviour {
     static void Drop(RenderTexture t) { if (!t) return; t.Release(); Destroy(t); }
     void OnDestroy() { foreach (var c in cards.Values) Drop(c.tex); cards.Clear(); }
     public static RenderTexture Shoot(string name, int id, int size = 256, bool whole = false, float turn = 0) {
-        var at = new Vector3(0, -80, 0); var m = Mate.Make(id, name, at); m.transform.rotation = Quaternion.Euler(0, turn, 0); m.Freeze(); float y = m.look.tall;
-        var c = new GameObject("Retrato").AddComponent<Camera>(); c.enabled = false; c.transform.position = at + (whole ? new Vector3(.75f, 1.35f + y, 3.3f) : new Vector3(.24f, 1.68f + y, .98f)); c.transform.LookAt(at + new Vector3(0, whole ? .93f : 1.61f + y, 0)); c.fieldOfView = whole ? 36 : 32; c.nearClipPlane = .05f; c.farClipPlane = 6; c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = Color.Lerp(m.Tint, Color.white, .55f); c.renderingPath = RenderingPath.Forward;
+        var at = new Vector3(0, -80, 0); var m = Mate.Make(id, name, at); m.transform.rotation = Quaternion.Euler(0, turn, 0); m.Freeze(); float y = m.look.tall - (m.look.small ? Mate.Short : 0);
+        var c = new GameObject("Retrato").AddComponent<Camera>(); c.enabled = false; c.transform.position = at + (whole ? new Vector3(.75f, 1.35f, 3.3f) : new Vector3(.24f, 1.68f + y, .98f)); c.transform.LookAt(at + new Vector3(0, whole ? .93f : 1.61f + y, 0)); c.fieldOfView = whole ? 36 : 32; c.nearClipPlane = .05f; c.farClipPlane = 6; c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = Color.Lerp(m.Tint, Color.white, .55f); c.renderingPath = RenderingPath.Forward;
         void Lamp(Vector3 p, float power, Color k) { var l = new GameObject("Luz").AddComponent<Light>(); l.transform.SetParent(c.transform); l.transform.position = at + p; l.type = LightType.Point; l.range = 9; l.intensity = power; l.color = k; l.renderMode = LightRenderMode.ForcePixel; } Lamp(new Vector3(1.1f, 2.5f, 1.9f), 1.75f, new Color(1, .95f, .88f)); Lamp(new Vector3(-1.5f, 1.8f, 1.2f), .7f, new Color(.8f, .88f, 1));
         var t = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; t.Create(); c.targetTexture = t; c.Render(); c.targetTexture = null; c.gameObject.SetActive(false); m.gameObject.SetActive(false); Destroy(c.gameObject); Destroy(m.gameObject); return t;
     }

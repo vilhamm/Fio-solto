@@ -102,10 +102,23 @@ public class Player : MonoBehaviour {
     public void View(bool snap) {
         if (hand.gameObject.activeSelf == third) hand.gameObject.SetActive(!third);
         if (!third) { if (me && me.gameObject.activeSelf) me.gameObject.SetActive(false); cam.transform.SetPositionAndRotation(eye.position, eye.rotation); return; }
-        bool wide = ride; var turn = transform.rotation * Quaternion.Euler(pitch, 0, 0); var head = transform.position + Vector3.up * (ride && ride.kind == U.Bike ? 1.84f : 1.62f);
+        bool wide = ride; var turn = transform.rotation * Quaternion.Euler(pitch, 0, 0); var head = transform.position + Vector3.up * (ride && ride.kind == U.Bike ? 1.84f : me && me.look.small ? 1.18f : 1.62f);
         var side = head + transform.right * Sweep(head, transform.right, wide ? .7f : .55f, .2f); float room = Sweep(side, turn * Vector3.back, wide ? 3.4f : 2.4f, .17f);
+        float free = wide ? room : Strands(side, turn * Vector3.back, room); clear = snap ? free : Mathf.MoveTowards(clear, free, Time.deltaTime * (free < clear ? 6 : 2)); room = Mathf.Min(room, clear);
         back = snap || room < back ? room : Mathf.Lerp(back, room, 1 - Mathf.Exp(-Time.deltaTime * 7)); var at = side + turn * Vector3.back * back; cam.transform.SetPositionAndRotation(at, turn);
         eye.rotation = Quaternion.LookRotation(Under(at, turn * Vector3.forward) - eye.position); Body(back > .7f);
+    }
+    float clear, strandT; readonly System.Collections.Generic.List<Vector3> strands = new System.Collections.Generic.List<Vector3>();
+    /// Até onde a câmera recua sem entrar no feixe de cabos ligados que pende dos racks.
+    float Strands(Vector3 from, Vector3 dir, float len) {
+        if (Time.time >= strandT || strandT > Time.time + 1) {
+            strandT = Time.time + .2f; strands.Clear(); foreach (var c in Game.I.cables) {
+                if (!(c.plugs[0].port && (c.End(0) - from).sqrMagnitude < 25) && !(c.plugs[1].port && (c.End(1) - from).sqrMagnitude < 25)) continue;
+                for (int k = 0; k < Cable.Points - 1; k++) { var u = c.Node(k); if ((u - from).sqrMagnitude > 12) continue; var v = c.Node(k + 1); for (int n = 0; n < 4; n++) { var q = Vector3.Lerp(u, v, n * .25f); if (q.y > .35f) strands.Add(q); } }
+            }
+        }
+        float best = len; foreach (var q in strands) { var d = q - from; float z = Vector3.Dot(d, dir); if (z < 1.1f || z - .35f > best) continue; if ((d - dir * z).sqrMagnitude < .09f) best = z - .35f; }
+        return Mathf.Max(best, Mathf.Min(len, .85f));
     }
     /// Quanto dá para andar nessa direção sem encostar em parede ou rack.
     float Sweep(Vector3 from, Vector3 dir, float len, float r) {
@@ -127,13 +140,13 @@ public class Player : MonoBehaviour {
     }
 
     void LateUpdate() {
-        var g = Game.I; bool cart = ride && ride.kind == U.Feira; Vector3 me = transform.position; if (g.held.Count > 0) World.Reach(me);
-        for (int i = 0; i < g.held.Count; i++) g.held[i].cable.Pin(g.held[i].end, World.Hand(me, HandAt(i, g.held.Count, g.tool, transform, eye, cart ? ride.transform : null, third ? .55f : 1)));
+        var g = Game.I; bool cart = ride && ride.kind == U.Feira; bool low = third && this.me && this.me.look.small; Vector3 me = transform.position; if (g.held.Count > 0) World.Reach(me);
+        for (int i = 0; i < g.held.Count; i++) g.held[i].cable.Pin(g.held[i].end, World.Hand(me, HandAt(i, g.held.Count, g.tool, transform, low ? this.me.eye : eye, cart ? ride.transform : null, third && this.me ? this.me.Far : third ? .55f : 1, low)));
     }
     /// Onde fica cada ponta carregada: na mão, no cinto, nas costas ou no carrinho.
-    public static Vector3 HandAt(int i, int n, int tool, Transform body, Transform eye, Transform cart, float far) {
+    public static Vector3 HandAt(int i, int n, int tool, Transform body, Transform eye, Transform cart, float far, bool low = false) {
             // a pé, a ponta mais nova fica na mão, as outras no cinto e o resto nas costas
-            int k = n - 1 - i; if (!cart && k > 8) return body.TransformPoint(new Vector3(-.24f + (k - 9) % 7 * .08f, .95f - (k - 9) / 7 * .08f, -.34f));
+            int k = n - 1 - i; if (!cart && k > 8) return body.TransformPoint(new Vector3(-.24f + (k - 9) % 7 * .08f, (low ? .46f : .95f) - (k - 9) / 7 * .08f, -.34f));
             Vector3 l = cart ? new Vector3(-.3f + i % 5 * .15f, -.62f, .95f + i / 5 * .16f) : k == 0 ? new Vector3(tool == 0 ? .3f : -.3f, -.36f, 1f) : k == 1 ? new Vector3(tool == 0 ? -.3f : -.44f, -.38f, 1.02f) : new Vector3(-.54f + (k - 2) * .18f, -.56f, 1.05f);
             return cart ? cart.TransformPoint(new Vector3(l.x, .78f, -.25f + i / 5 * .2f)) : eye.TransformPoint(new Vector3(l.x, l.y, l.z * far));
     }

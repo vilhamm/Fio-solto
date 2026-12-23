@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// Willian: o molde musculoso do boneco PS1, com o rosto da foto, cabelo ondulado alto, barba cheia e polo preta justa.
 public partial class Boneco {
-    bool strong; float ArmX => strong ? .270f : big ? .292f : .226f; float ArmY => strong ? .396f : big ? .410f : .425f; float Splay => strong ? 11 : big ? 13 : 0; float LegOut => strong ? 3 : big ? 3.4f : 2.2f;
+    bool strong; float ArmX => strong ? .270f : big ? .292f : .226f; float ArmY => small ? .165f : strong ? .396f : big ? .410f : .425f; float Splay => strong ? 11 : big ? 13 : 0; float LegOut => strong ? 3 : big ? 3.4f : 2.2f;
     static readonly float[] WilW = { 38, 0, 50, 112, 100, 220, 180, 296, 300, 336, 450, 350, 600, 350, 750, 348, 880, 346, 980, 338, 1060, 318, 1130, 272, 1190, 205, 1225, 125, 1238, 45 };
     static readonly float[] WilF = { 38, 0, 90, 46, 170, 74, 270, 90, 380, 95, 492, 97, 584, 91, 660, 93, 748, 95, 792, 95, 825, 97, 862, 101, 905, 99, 962, 100, 1045, 103, 1125, 110, 1185, 104, 1222, 80, 1238, 36 };
     /// Cabelo penteado para trás: fino na raiz da testa, alto no topete, ondulado e mais baixo dos lados.
