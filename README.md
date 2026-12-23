@@ -1,6 +1,6 @@
 # Fio Solto
 
-Jogo de arrumar cabos: o bairro está sem internet, e o galpão está cheio de fio solto. Sozinho ou em até 4 pessoas.
+Jogo de arrumar cabos: o bairro está sem internet, e o galpão está cheio de fio solto. Sozinho ou em até 8 pessoas, com conversa lida em voz alta.
 
 ## Baixar (Windows)
 
@@ -14,7 +14,7 @@ O jogo não tem assinatura digital, então o Windows pode mostrar um aviso na pr
 
 ## Jogar com amigos pela internet
 
-Cada pessoa abre o Steam com a própria conta e entra em **JOGAR COM AMIGOS**. O dono da sala manda o código (como `FIO-7K3QX`) e os outros digitam.
+Cada pessoa abre o Steam com a própria conta e entra em **JOGAR COM AMIGOS**. O dono abre a sala e convida os amigos do Steam; o convite aparece dentro do jogo. Abra o Fio Solto antes de aceitar. Sem convite ninguém entra.
 
 O Steam mostra "Spacewar" durante o jogo: é o programa de teste da Valve (AppID 480). Este jogo não é da Valve nem tem o apoio dela.
 

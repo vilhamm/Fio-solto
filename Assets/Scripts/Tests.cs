@@ -27,7 +27,7 @@ public partial class Game {
     /// O corpo não cabe ali: tem móvel no lugar.
     static bool Inside(Vector3 p) => Physics.CheckCapsule(new Vector3(p.x, .5f, p.z), new Vector3(p.x, 1.4f, p.z), .3f, Player.Mask, QueryTriggerInteraction.Ignore);
     IEnumerator AutoTest() {
-        PipeTest(); SwapTest();
+        PipeTest(); ChatTest(); SwapTest();
         yield return null; yield return null; Open(Screen2.None); yield return null;
         Check(cables.Count == 480 && ports.Count == 960 && racks.Count == 48, "480 cabos, 960 portas e 48 racks"); var targets = new HashSet<Port>(); foreach (var c in cables) foreach (var p in c.plugs) targets.Add(p.target); Check(targets.Count == 960, "cada ponta tem a sua porta"); Layout(); Check(Up.All.Count == 41, "41 melhorias na vendinha");
         foreach (var u in Up.All.Values) { for (int i = 1; i < u.Max; i++) if (u.price[i] <= u.price[i - 1]) Check(false, "preço não cresce em " + u.name); for (int i = 0; i <= u.Max; i++) u.fx(i); foreach (var v in Up.All.Values) if (u != v && u.area == v.area && u.row == v.row && u.col == v.col) Check(false, u.name + " em cima de " + v.name); } Check(true, "efeitos de todos os níveis"); Pace();
@@ -176,8 +176,10 @@ public partial class Game {
     }
     /// Volume com o mouse e troca de pedido com a tecla P.
     IEnumerator KeyOrders() {
-        yield return null; yield return null; yield return new WaitForSeconds(1.5f); W = Screen.width * H / Screen.height; float sens = sensitivity; yield return Point(new Rect(200 + 460 * .25f - 5, 973, 10, 14)); Check(Mathf.Abs(volume - .25f) < .05f && Mathf.Abs(AudioListener.volume - volume * volume) < .01f && sensitivity == sens, "régua de volume: " + volume); yield return Point(new Rect(200 + 460 * .5f - 5, 877, 10, 14)); Check(Mathf.Abs(sensitivity - 3.2f) < .25f && Mathf.Abs(volume - .25f) < .05f, "régua do mouse: " + sensitivity);
+        yield return null; yield return null; yield return new WaitForSeconds(1.5f); W = Screen.width * H / Screen.height; float sens = sensitivity; yield return Point(new Rect(200 + 460 * .25f - 5, 941, 10, 14)); Check(Mathf.Abs(volume - .25f) < .05f && Mathf.Abs(AudioListener.volume - volume * volume) < .01f && sensitivity == sens, "régua de volume: " + volume); yield return Point(new Rect(200 + 460 * .5f - 5, 859, 10, 14)); Check(Mathf.Abs(sensitivity - 3.2f) < .25f && Mathf.Abs(volume - .25f) < .05f, "régua do mouse: " + sensitivity);
         Open(Screen2.None); foreach (var r in racks) r.broken = false; for (int i = 0, n = 0; n < 5; i++) if (cables[i].sector == 0) { Link(cables[i]); n++; } ordersInTest = true; orderIn = 0; yield return new WaitForSeconds(1); Check(HasOrder, "pedido na tela"); yield return Press("p"); Check(!HasOrder && data.orders == 0, "P troca o pedido"); orderIn = 0; yield return new WaitForSeconds(1); Check(HasOrder, "outro pedido chega");
+        var at = player.transform.position; bool third0 = player.Third; yield return Press("enter"); Check(screen == Screen2.Chat, "Enter abre a conversa"); yield return Press("w"); yield return Press("p"); yield return Press("b"); Check(typing == "wpb" && HasOrder && player.Third == third0 && (player.transform.position - at).magnitude < .05f, "as letras vão para a frase, não para o jogo: " + typing); yield return Press("enter"); Check(screen == Screen2.None && typing == "" && chat.Count == 1 && chat[0].text == "wpb", "Enter manda e fecha");
+        var mouth = player.GetComponentInChildren<Boca>(); float tm = Time.realtimeSinceStartup; while (mouth && mouth.Busy && Time.realtimeSinceStartup - tm < 6) yield return null; Check(mouth && mouth.spoken == 1 && !mouth.Busy, "a frase é dita em voz alta e termina"); yield return Press("enter"); Check(screen == Screen2.Chat, "Enter abre de novo: " + screen); yield return Press("esc"); Check(screen == Screen2.None && chat.Count == 1, "Esc fecha sem mandar: " + screen + ", " + chat.Count + " falas"); yield return Press("w"); Check((player.transform.position - at).magnitude > .2f, "e o teclado volta para o jogo");
         Debug.Log("TESTE FIM: pedidos, " + failed + " falhas"); Application.Quit(failed);
     }
     IEnumerator OrderShots() {

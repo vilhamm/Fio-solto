@@ -10,7 +10,9 @@ public partial class Game {
         CountFps();
         if (Input.GetKeyDown(KeyCode.F4) && (screen == Screen2.None || screen == Screen2.Menu || screen == Screen2.Psx)) { PsxPanel(); return; }
         if (screen == Screen2.Psx && Input.GetKeyDown(KeyCode.Escape)) { PsxPanel(); return; }
-        if (Input.GetKeyDown(KeyCode.Escape)) Open(screen == Screen2.None || screen == Screen2.Room ? Screen2.Menu : Screen2.None);
+        if (screen == Screen2.Chat) { if (!Input.GetKey(KeyCode.Return) && !Input.GetKey(KeyCode.KeypadEnter)) chatArm = true; if (Input.GetKeyDown(KeyCode.Escape)) { typing = ""; CloseChat(); } return; }
+        if (screen == Screen2.None && Time.frameCount > chatFrame + 1 && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) { OpenChat(); return; }
+        if (Input.GetKeyDown(KeyCode.Escape) && Time.frameCount > chatFrame + 1) Open(screen == Screen2.None || screen == Screen2.Room ? Screen2.Menu : Screen2.None);
         else if (Input.GetKeyDown(KeyCode.Tab) && (screen == Screen2.None || screen == Screen2.Shop)) Open(screen == Screen2.Shop ? Screen2.None : Screen2.Shop);
         else if (Input.GetKeyDown(KeyCode.C) && (screen == Screen2.None || screen == Screen2.Console)) Open(screen == Screen2.Console ? Screen2.None : Screen2.Console);
         else if (Input.GetKeyDown(KeyCode.M) && (screen == Screen2.None || screen == Screen2.Console)) { bool close = screen == Screen2.Console && conTab == 3; conTab = 3; Open(close ? Screen2.None : Screen2.Console); }

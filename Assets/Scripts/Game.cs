@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum Screen2 { None, Menu, Shop, Console, Win, Knot, Repair, Room, Psx }
+public enum Screen2 { None, Menu, Shop, Console, Win, Knot, Repair, Room, Psx, Chat }
 
 [Serializable] public class CableSave { public int id, cat, knots; public bool a, b, tied, loose, paid; }
 [Serializable] public class RackSave { public bool broken, ac, full; public int damage; }
@@ -20,7 +20,7 @@ public partial class Game : MonoBehaviour {
     public Screen2 screen = Screen2.Menu; bool test; float payT, saveT, slowT, flowT, flowS, incident = 420, coffeeT, coffeeCd, primeIn = 200, primeT; int prime = -1; double rate; bool[] rackFull = new bool[World.Rooms * World.PerRoom];
     readonly List<string> log = new List<string>(); AudioSource audioSrc, hum, water; readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
     public bool Paused => screen != Screen2.None; /// Com amigos na sala o mundo não para quando alguém abre um menu.
-    public bool Frozen => Paused && !Online;
+    public bool Frozen => Paused && !Online && screen != Screen2.Chat;
     /// Nível que já vale: o que está na área de entrega ainda não conta.
     public int Lv(U u) => data.up[(int)u] - pend[(int)u]; public bool Has(U u) => Lv(u) > 0;
 
@@ -33,7 +33,7 @@ public partial class Game : MonoBehaviour {
     void Awake() {
         I = this; bool photos = Arg("-fotos"); test = photos || Arg("-autotest") || Arg("-fios") || Arg("-teclado") || Arg("-rede"); Psx.Load(test); if (Arg("-normal")) Psx.On = false; if (Arg("-vhs")) Psx.A.vhs = .6f; Fx.Quality = photos ? 2 : test ? 0 : PlayerPrefs.GetInt("quality", 2); ApplyQuality(); Application.targetFrameRate = -1;
         if (test) { Application.runInBackground = true; QualitySettings.vSyncCount = 0; }
-        sensitivity = PlayerPrefs.GetFloat("sens", 2f); SetVolume(PlayerPrefs.GetFloat("vol", 1), false); nick = CleanName(PlayerPrefs.GetString("nick", "")); address = PlayerPrefs.GetString("sala", ""); audioSrc = gameObject.AddComponent<AudioSource>(); Ambience(); Setup(!test); Novidade.Procurar(test); if (test) StartCoroutine(photos ? Arg("-turma") ? PhotosRoom() : Photos() : Arg("-rede") ? NetTest() : Arg("-teclado") ? Arg("-maquinas") ? KeyMachines() : Arg("-velcro") ? KeyVelcro() : Arg("-pedidos") ? KeyOrders() : KeyTest() : Arg("-fios") ? WireTest() : AutoTest());
+        sensitivity = PlayerPrefs.GetFloat("sens", 2f); SetVolume(PlayerPrefs.GetFloat("vol", 1), false); nick = CleanName(PlayerPrefs.GetString("nick", "")); voiceVol = PlayerPrefs.GetFloat("voz", .8f); audioSrc = gameObject.AddComponent<AudioSource>(); Ambience(); Setup(!test); Novidade.Procurar(test); if (test) StartCoroutine(photos ? Arg("-turma") ? PhotosRoom() : Photos() : Arg("-rede") ? NetTest() : Arg("-teclado") ? Arg("-maquinas") ? KeyMachines() : Arg("-velcro") ? KeyVelcro() : Arg("-pedidos") ? KeyOrders() : KeyTest() : Arg("-fios") ? WireTest() : AutoTest());
     }
     public void ApplyQuality() {
         int q = Fx.Quality; QualitySettings.vSyncCount = test ? 0 : 1; QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowResolution = q > 1 ? ShadowResolution.VeryHigh : q > 0 ? ShadowResolution.High : ShadowResolution.Low; QualitySettings.shadowDistance = q > 1 ? 55 : 35; QualitySettings.shadowCascades = q > 0 ? 4 : 1; QualitySettings.antiAliasing = 0; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; QualitySettings.pixelLightCount = 8; QualitySettings.realtimeReflectionProbes = true;
@@ -230,7 +230,7 @@ public partial class Game : MonoBehaviour {
     public void Alert(string s) { Note(TimeSpan.FromSeconds(data.time).ToString(@"hh\:mm\:ss") + "   " + s); Everyone(() => Say(s)); }
     void Note(string s) { log.Insert(0, s); if (log.Count > 12) log.RemoveAt(12); if (Hosting) All(Pack('L', w => w.Write(s))); }
     public void Open(Screen2 s) { if (who) return; if (player && player.target is Computer && (s == Screen2.Shop || s == Screen2.Console)) Refill(); screen = s; RefreshCursor(); }
-    void RefreshCursor() { if (test) return; Cursor.lockState = Paused ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = Paused; }
+    void RefreshCursor() { if (test) return; bool free = Paused && screen != Screen2.Chat; Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
     public void Say(string s) { if (Told('T', w => w.Write(s))) return; toast = s; toastT = 4.5f; }
     void Buzz(string s) { Sound(130, .14f); Say(s); }
     void Incident() {

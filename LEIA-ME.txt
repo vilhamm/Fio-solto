@@ -1,4 +1,11 @@
-﻿FIO SOLTO - versão 0.19 (personagem Trevisol)
+﻿FIO SOLTO - versão 0.20 (conversa com voz)
+
+NOVO NA 0.20
+- Conversa: aperte Enter, escreva e aperte Enter de novo. A frase aparece para todos, num balão em cima de quem falou, e é lida em voz alta.
+- A voz vem de onde a pessoa está, e cada personagem tem a sua. O volume fica em Esc > VOZ DAS FALAS.
+- Dá para calar alguém só para você: Esc > JOGAR COM AMIGOS > calar.
+- A sala agora recebe até 8 pessoas.
+- Só entra quem o dono da sala convidar pela Steam. O código, o endereço e a lista de salas saíram.
 
 NOVO NA 0.19
 - O nome Trevisol usa um personagem próprio, feito a partir de foto: metade da altura dos outros e a mesma largura. A altura é só visual: visão, alcance, velocidade e colisão são iguais para todos.
@@ -44,19 +51,15 @@ ESTILO PS1
 - O filtro de fita VHS vem desligado e fica nos ajustes.
 
 SERVIÇO EM TURMA
-Até 4 pessoas no mesmo galpão, com o mesmo dinheiro e a mesma vendinha.
-Todos precisam da mesma versão. Feche e abra o jogo para ele se atualizar.
-- Quem abre: Esc > JOGAR COM AMIGOS > ABRIR SALA. Se o Windows perguntar, permita o acesso à rede.
-- Quem entra, na mesma casa: Esc > JOGAR COM AMIGOS. A sala aparece na lista; clique nela.
-- Se não aparecer, digite o endereço que o dono da sala vê na tela dele e clique em ENTRAR.
-- Em casas diferentes: cada um abre o Steam, com a sua própria conta, antes de entrar em JOGAR COM AMIGOS.
-  O dono da sala vê um código, como FIO-7K3QX, e manda para os amigos. Eles digitam o código e clicam em ENTRAR.
-  A sala de um amigo do Steam também aparece sozinha na lista.
-  O Steam mostra "Spacewar" enquanto você joga: é o nome do programa de teste da Valve que o jogo usa. É normal.
-- Sem Steam ainda dá: Radmin VPN com o endereço que ele mostra, ou a porta 47800 (TCP) liberada no roteador do dono.
+Até 8 pessoas no mesmo galpão, com o mesmo dinheiro e a mesma vendinha.
+Todos precisam da mesma versão e do Steam aberto, cada um com a sua própria conta.
+- Quem abre: Esc > JOGAR COM AMIGOS > ABRIR SALA. A lista de amigos do Steam aparece ao lado: clique em convidar.
+- Quem entra: abra o Fio Solto ANTES de aceitar. O convite aparece em Esc > JOGAR COM AMIGOS; clique em ENTRAR.
+- Ninguém entra sem convite, nem quem você tirou da sala.
+- O Steam mostra "Spacewar" enquanto você joga: é o nome do programa de teste da Valve que o jogo usa. É normal.
+  Por isso, aceitar o convite com o Fio Solto fechado pode abrir ou instalar o Spacewar em vez do jogo.
 - O progresso fica no computador de quem abriu. O galpão de quem entra fica guardado e volta quando a pessoa sai.
 - Se o dono fechar o jogo, a sala fecha. O menu do dono não para o jogo dos outros.
-- Mande o código só para quem você conhece: a sala não tem senha.
 
 1. Extraia o ZIP inteiro para uma pasta nova, na Área de Trabalho ou em Documentos (não em Arquivos de Programas).
 2. Abra FioSolto.exe.
@@ -71,7 +74,7 @@ E ou clique também tiram, mas só enquanto você não tem velcro ou com uma pon
 VELCRO: com a ferramenta 7 ou a mão, segure E ou clique numa das pontas. Prende o cabo inteiro.
 Depois de comprar o velcro, cabo ligado só sai com X (ou Q e botão direito com a mão livre).
 1 a 7 ou roda do mouse: ferramentas | R: modo do ímã e da mangueira
-Tab vendinha | C central | M planta | T óculos de calor | G café | F largar veículo | Esc menu
+Tab vendinha | C central | M planta | T óculos de calor | G café | F largar veículo | Enter conversar | Esc menu
 F3: liga e desliga o contador de FPS. "mín" é o momento mais lento do último meio segundo.
 
 PEDIDOS DOS VIZINHOS
