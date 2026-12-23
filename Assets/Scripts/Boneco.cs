@@ -66,8 +66,8 @@ public partial class Boneco {
     static readonly Rect Camisa = new Rect(0, 0, 64, 64), Calca = new Rect(64, 0, 64, 64), Braco = new Rect(0, 64, 32, 64), Mao = new Rect(33, 66, 30, 28), Pele = new Rect(32, 96, 32, 32), Couro = new Rect(64, 96, 64, 32);
     static Transform Put(Transform t, string key, System.Func<Mesh> f, string pic, bool two = false) { var g = new GameObject(key); g.transform.SetParent(t, false); g.AddComponent<MeshFilter>().sharedMesh = Keep(key, f); g.AddComponent<MeshRenderer>().sharedMaterial = Psx.Skin(pic, two); return g.transform; }
 
-    public Boneco(Transform parent, bool big = false, bool bald = false) {
-        root = parent; if (big) { Big(); return; } Transform J(string n, Transform p) { var t = new GameObject(n).transform; t.SetParent(p, false); return t; } string C = bald ? "bia_corpo" : "psx_corpo"; body = J("Corpo", root); chest = J("Tronco", body); head = J("Cabeca", root);
+    public Boneco(Transform parent, bool big = false, bool bald = false, bool strong = false) {
+        root = parent; if (big) { Big(); return; } if (strong) { Strong(); return; } Transform J(string n, Transform p) { var t = new GameObject(n).transform; t.SetParent(p, false); return t; } string C = bald ? "bia_corpo" : "psx_corpo"; body = J("Corpo", root); chest = J("Tronco", body); head = J("Cabeca", root);
         Put(body, "Quadril", () => Loft("Quadril", Calca, 10, 1.02f, 0, 0, .186f, .132f, .95f, 0, -.004f, .206f, .142f, .87f, 0, -.006f, .206f, .138f, .80f, 0, 0, .13f, .09f), C);
         if (!bald) foreach (int s in new[] { -1, 1 }) { float x = s * .092f; Put(body, "Gluteo" + s, () => Loft("Gluteo", Calca, 10, .965f, x, -.060f, .070f, .070f, .915f, x, -.080f, .098f, .104f, .865f, x, -.110f, .120f, .148f, .805f, x, -.120f, .124f, .160f, .745f, x, -.098f, .112f, .130f, .695f, x, -.055f, .078f, .078f), C); }
         if (bald) Bald(); else Put(chest, "Camiseta", () => Loft("Camiseta", Camisa, 10, .510f, 0, -.012f, .090f, .070f, .490f, 0, -.012f, .140f, .086f, .455f, 0, -.012f, .198f, .102f, .37f, 0, -.004f, .214f, .126f, .24f, 0, .008f, .210f, .144f, .11f, 0, .020f, .216f, .164f, .0f, 0, -.008f, .220f, .186f, -.085f, 0, -.036f, .226f, .206f), C);
@@ -108,9 +108,9 @@ public partial class Boneco {
         body.localPosition = new Vector3(0, y, fwd); body.localRotation = Quaternion.identity; body.localScale = Vector3.one; var R = Quaternion.Euler(lean, twist, roll); chest.localPosition = new Vector3(0, Waist, 0); chest.localRotation = R; var w = new Vector3(0, Waist + y, fwd);
         head.localPosition = w + R * new Vector3(0, NeckY + .035f - Waist, .008f); head.localRotation = Quaternion.Euler(lean * .35f + nod, twist * .3f + turn, side);
         for (int i = 0; i < 2; i++) {
-            int s = i == 0 ? -1 : 1; thigh[i].localPosition = new Vector3(s * HipX, hip + s * hipRoll * .002f, fwd); thigh[i].localRotation = Quaternion.Euler(-th[i], 0, s * (big ? 3.4f : 2.2f)); shin[i].localPosition = thigh[i].localPosition + thigh[i].localRotation * new Vector3(0, -La, 0); shin[i].localRotation = Quaternion.Euler(kn[i] - th[i], 0, s * .6f);
+            int s = i == 0 ? -1 : 1; thigh[i].localPosition = new Vector3(s * HipX, hip + s * hipRoll * .002f, fwd); thigh[i].localRotation = Quaternion.Euler(-th[i], 0, s * LegOut); shin[i].localPosition = thigh[i].localPosition + thigh[i].localRotation * new Vector3(0, -La, 0); shin[i].localRotation = Quaternion.Euler(kn[i] - th[i], 0, s * .6f);
             boot[i].localPosition = shin[i].localPosition + shin[i].localRotation * new Vector3(0, -Lb, 0); boot[i].localRotation = Quaternion.Euler(m == Modo.Andar ? (kn[i] - th[i]) * .55f : 0, s * 7, 0);
-            arm[i].localPosition = w + R * new Vector3(s * (big ? .292f : .226f), big ? .410f : .425f, -.008f); arm[i].localRotation = R * Quaternion.Euler(-sh[i], 0, s * (sp[i] + (big ? 13 : 0))); fore[i].localPosition = arm[i].localPosition + arm[i].localRotation * new Vector3(0, -Ua, 0); fore[i].localRotation = arm[i].localRotation * Quaternion.Euler(-el[i], 0, 0);
+            arm[i].localPosition = w + R * new Vector3(s * ArmX, ArmY, -.008f); arm[i].localRotation = R * Quaternion.Euler(-sh[i], 0, s * (sp[i] + Splay)); fore[i].localPosition = arm[i].localPosition + arm[i].localRotation * new Vector3(0, -Ua, 0); fore[i].localRotation = arm[i].localRotation * Quaternion.Euler(-el[i], 0, 0);
         }
     }
     /// Volta o tronco ao lugar quando outra rotina vai mexer nos braços e pernas.

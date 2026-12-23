@@ -1,4 +1,7 @@
-﻿FIO SOLTO - versão 0.17 (atualiza sozinho e joga pela internet)
+﻿FIO SOLTO - versão 0.18 (personagem Willian)
+
+NOVO NA 0.18
+- O nome Willian usa um personagem próprio, feito a partir de foto: barba cheia, polo preta e corpo bem musculoso. O corpo é só visual: velocidade, força e colisão são iguais para todos.
 
 NOVO NA 0.17
 - O jogo se atualiza sozinho. Ao abrir, ele procura versão nova; se tiver, baixa, troca os arquivos e abre de novo. O progresso fica guardado.

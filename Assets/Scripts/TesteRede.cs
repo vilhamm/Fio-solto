@@ -107,7 +107,7 @@ public partial class Game {
     }
     /// Prévia de um personagem que ainda não entrou no jogo.
     IEnumerator Preview() {
-        string who = Arg("-nikinho") ? "Nikinho" : Arg("-biassi") ? "Biassi" : "Victor"; yield return null; yield return null; yield return null;
+        string who = Arg("-nikinho") ? "Nikinho" : Arg("-biassi") ? "Biassi" : Arg("-willian") ? "Willian" : "Victor"; yield return null; yield return null; yield return null;
         void Save(RenderTexture t, string n) { var b = new Texture2D(t.width, t.height, TextureFormat.RGB24, false); RenderTexture.active = t; b.ReadPixels(new Rect(0, 0, t.width, t.height), 0, 0); RenderTexture.active = null; System.IO.File.WriteAllBytes(Application.dataPath + "/" + n + ".png", b.EncodeToPNG()); t.Release(); }
         Save(Studio.Shoot(who, 2, 720), "p1-rosto"); yield return null; Save(Studio.Shoot(who, 2, 720, true), "p2-frente"); yield return null; Save(Studio.Shoot(who, 2, 720, true, 100), "p3-lado"); yield return null; Save(Studio.Shoot(who, 2, 720, true, 155), "p4-costas"); yield return null;
         foreach (var r in racks) r.broken = false; int n = 0; foreach (var c in cables) if (c.sector < 2 && n++ < 60) Link(c); Open(Screen2.None); var v = Mate.Make(2, who, new Vector3(-1.1f, .05f, -14.6f)); var o = Mate.Make(3, who == "Victor" ? "Beto" : "Victor", new Vector3(.5f, .05f, -14)); mates.Add(v); mates.Add(o); v.Pose(new Vector3(-1.1f, .05f, -14.6f), 165, 0); o.Pose(new Vector3(.5f, .05f, -14), 200, 0);
