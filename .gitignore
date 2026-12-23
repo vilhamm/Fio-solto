@@ -1,0 +1,13 @@
+# lista do que ENTRA; o resto (Library, Builds, ZIPs, fotos soltas) fica fora
+/*
+!/.gitignore
+!/README.md
+!/LEIA-ME.txt
+!/Licencas/
+!/Assets/
+!/Packages/
+!/ProjectSettings/
+*.log
+*.jpg
+*.jpeg
+*.png

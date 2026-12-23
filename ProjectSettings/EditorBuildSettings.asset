@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Garagem.unity
+    guid: 18c2635d3314423d3adc173ae56d2cee
+  - enabled: 1
+    path: Assets/CorredorPSX.unity
+    guid: e2750ad5f30eb2b51a3b74f9f373a382
+  m_configObjects: {}
+  m_UseUCBPForAssetBundles: 0

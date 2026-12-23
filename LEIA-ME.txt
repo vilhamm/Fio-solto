@@ -1,0 +1,108 @@
+﻿FIO SOLTO - versão 0.17 (atualiza sozinho e joga pela internet)
+
+NOVO NA 0.17
+- O jogo se atualiza sozinho. Ao abrir, ele procura versão nova; se tiver, baixa, troca os arquivos e abre de novo. O progresso fica guardado.
+- Com pressa? JOGAR ASSIM MESMO: a versão nova entra quando você fechar o jogo.
+- Sem internet o jogo abre normalmente.
+- Dá para jogar pela internet com o Steam aberto, sem Radmin VPN e sem mexer no roteador.
+
+NOVO NA 0.16
+- O Biassi agora usa shorts, batom e maquiagem nos olhos.
+
+NOVO NA 0.15
+- O nome Biassi usa um personagem próprio, feito a partir de foto: careca, com cabelo só dos lados e atrás.
+
+NOVO NA 0.14
+- O nome Nikinho usa um personagem próprio, feito a partir de foto, com chapéu de palha. O corpo maior é só visual: velocidade e colisão são iguais para todos.
+
+NOVO NA 0.13
+- Os personagens não se atravessam mais.
+- V dá um encontrão: quem estiver logo à frente é empurrado de leve e solta os cabos que está segurando. Pega de perto, de frente e sem parede ou rack no meio.
+
+NOVO NA 0.12
+- B troca entre primeira e terceira pessoa. Na terceira você vê o seu próprio personagem, com o que ele estiver carregando.
+- O pontinho no meio da tela continua sendo a mira: tudo funciona igual nas duas câmeras.
+- A escolha fica salva para a próxima vez.
+
+NOVO NA 0.11
+- Para abrir ou entrar numa sala é preciso escrever o nome. O retrato ao lado mostra o seu personagem na hora.
+- O mesmo nome dá sempre o mesmo personagem, em todos os computadores. Acento e maiúscula não fazem diferença.
+- O nome Victor usa o personagem feito a partir de foto. O rosto de cada personagem de foto vai no jogo como uma textura pequena, de 128x128.
+
+ESTILO PS1
+- Vem ligado. Para voltar ao visual anterior: Esc > Gráficos > PS1.
+- Ajustes: tecla F4, ou Esc > Gráficos > ajustes. Tudo fica salvo.
+- Corredor de teste: Esc > Gráficos > corredor. Lá, 1 parado, 2 andando, 3 ataque, 0 automático, Esc volta.
+- O filtro de fita VHS vem desligado e fica nos ajustes.
+
+SERVIÇO EM TURMA
+Até 4 pessoas no mesmo galpão, com o mesmo dinheiro e a mesma vendinha.
+Todos precisam da mesma versão. Feche e abra o jogo para ele se atualizar.
+- Quem abre: Esc > JOGAR COM AMIGOS > ABRIR SALA. Se o Windows perguntar, permita o acesso à rede.
+- Quem entra, na mesma casa: Esc > JOGAR COM AMIGOS. A sala aparece na lista; clique nela.
+- Se não aparecer, digite o endereço que o dono da sala vê na tela dele e clique em ENTRAR.
+- Em casas diferentes: cada um abre o Steam, com a sua própria conta, antes de entrar em JOGAR COM AMIGOS.
+  O dono da sala vê um código, como FIO-7K3QX, e manda para os amigos. Eles digitam o código e clicam em ENTRAR.
+  A sala de um amigo do Steam também aparece sozinha na lista.
+  O Steam mostra "Spacewar" enquanto você joga: é o nome do programa de teste da Valve que o jogo usa. É normal.
+- Sem Steam ainda dá: Radmin VPN com o endereço que ele mostra, ou a porta 47800 (TCP) liberada no roteador do dono.
+- O progresso fica no computador de quem abriu. O galpão de quem entra fica guardado e volta quando a pessoa sai.
+- Se o dono fechar o jogo, a sala fecha. O menu do dono não para o jogo dos outros.
+- Mande o código só para quem você conhece: a sala não tem senha.
+
+1. Extraia o ZIP inteiro para uma pasta nova, na Área de Trabalho ou em Documentos (não em Arquivos de Programas).
+2. Abra FioSolto.exe.
+3. Da próxima vez é só abrir: as versões novas chegam sozinhas.
+O jogo não tem assinatura digital, então o Windows pode mostrar um aviso.
+Se ficar lento: Esc > Gráficos > Médio ou Baixo.
+
+WASD andar | Shift correr | Espaço pular | Mouse olhar
+E ou clique: usar (segure) | Q ou botão direito: soltar
+Tirar um cabo da porta: mire na porta e aperte X. Com as mãos vazias, Q ou botão direito também tiram.
+E ou clique também tiram, mas só enquanto você não tem velcro ou com uma ponta só ligada.
+VELCRO: com a ferramenta 7 ou a mão, segure E ou clique numa das pontas. Prende o cabo inteiro.
+Depois de comprar o velcro, cabo ligado só sai com X (ou Q e botão direito com a mão livre).
+1 a 7 ou roda do mouse: ferramentas | R: modo do ímã e da mangueira
+Tab vendinha | C central | M planta | T óculos de calor | G café | F largar veículo | Esc menu
+F3: liga e desliga o contador de FPS. "mín" é o momento mais lento do último meio segundo.
+
+PEDIDOS DOS VIZINHOS
+Depois de 3 cabos ligados, os vizinhos começam a ligar. O bilhete fica embaixo do relógio de bytes.
+Terminou no tempo: gorjeta em dobro. Passou do tempo: gorjeta simples, sem castigo.
+A cada 5 pedidos vem a caixinha do bairro. P troca o pedido por outro.
+O volume do som fica no menu (Esc).
+
+ENTREGA
+O que você compra chega em caixas na faixa ENTREGA, no pátio, ao lado da vendinha.
+Mire na caixa e segure E para abrir. Só depois disso o item vale.
+Habilidades e serviços (Paciência de crochê, Embalo, Mutirão e parecidos) valem na hora.
+
+GERADORES E VENTILADORES
+Pegue no palete da entrega e ponha onde quiser. A ficha amarela mostra a eficiência antes.
+Roda gira | R gira 45 graus | E ou clique põe | Q devolve
+Gerador: até 4 m de cabo do quadro de luz rende 100%. Depois perde 4% por metro.
+Perto demais de um rack, o motor esquenta o rack.
+Ventilador: aponte as setas para os racks. Também pode ir em cima de um rack.
+Para mudar de lugar, mire na máquina, com as mãos livres, e segure E.
+
+LEVAR MAIS CABOS (Tab, balcão Uniforme)
+Pregador de varal: mais 1 lugar por nível, barato, para o começo.
+Cinto de ferramentas: mais 1 lugar por nível.
+Mochila de escola: mais 2 lugares por nível, e o que vai nela pesa metade.
+Elástico de dinheiro: pontas do mesmo rack viram um maço e ocupam um lugar só.
+Braçada: um toque pega várias pontas vizinhas. Segure Ctrl para pegar só uma.
+Segure Q para largar tudo de uma vez.
+
+O prédio tem 8 salas, 48 racks e 480 cabos espalhados em vários montes.
+Cada ponta tem uma etiqueta: 3B-12 é a sala 3, rack B, porta 12.
+A planta (M) mostra onde estão os cabos das salas abertas.
+Encaixe rápido para ganhar embalo. Ligue as duas pontas em 5 s: bônus de primeira.
+Rack nota 10: cheio, todo preso com velcro, frio e sem poeira.
+Fiado: a vendinha deixa o saldo negativo até o limite da caderneta. Sem juros.
+Energia: acima do limite, o disjuntor cai em 45 s.
+Calor: o rack perde força a 38 graus e desliga a 55.
+O progresso é salvo sozinho. O das versões 0.5 a 0.7 continua valendo; as máquinas antigas são montadas sozinhas.
+Luz da porta: âmbar com uma ponta, verde com o cabo certo ligado, vermelha no erro.
+
+Letras das telas: Lilita One, Patrick Hand e Barlow Semi Condensed, com licença livre SIL OFL (pasta Licencas).
+Steamworks.NET, de Riley Labrecque, com licença MIT (pasta Licencas). Steam é marca da Valve; este jogo não é da Valve nem tem o apoio dela.
