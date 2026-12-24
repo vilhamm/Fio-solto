@@ -9,7 +9,7 @@ public partial class Game {
     Light NewLight(float range) { var l = new GameObject("Luz de porta").AddComponent<Light>(); l.transform.SetParent(glowRoot, false); l.type = LightType.Point; l.range = range; l.intensity = 0; l.shadows = LightShadows.None; l.enabled = false; return l; }
     void GlowSetup() { if (glowRoot) return; glowRoot = new GameObject("Luzes das portas").transform; rowLight = new Light[36]; rowOf = new int[36]; rowGoal = new float[36]; rowColor = new Color[36]; for (int i = 0; i < 36; i++) { rowLight[i] = NewLight(1.15f); rowOf[i] = -1; } spark = NewLight(3); }
     /// Clarão curto no encaixe: âmbar na primeira ponta, verde quando fecha o cabo.
-    void Spark(Port p) { GlowSetup(); spark.transform.position = p.transform.position + p.rack.Out * .35f; spark.color = p.plug.Other.port ? new Color(.25f, 1, .5f) : new Color(1, .62f, .15f); sparkT = .55f; }
+    void Spark(Port p) { GlowSetup(); if (!spark) return; spark.transform.position = p.transform.position + p.rack.Out * .35f; spark.color = p.plug && p.plug.Other.port ? new Color(.25f, 1, .5f) : new Color(1, .62f, .15f); sparkT = .55f; }
     void Pulse(Plug p) { if (beads.Count < 12) beads.Add(new Bead { c = p.cable, back = p.end == 1 }); }
     void Beads() {
         for (int i = beads.Count - 1; i >= 0; i--) {

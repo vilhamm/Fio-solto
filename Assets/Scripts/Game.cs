@@ -9,8 +9,8 @@ public enum Screen2 { None, Menu, Shop, Console, Win, Knot, Repair, Room, Psx, C
 [Serializable] public class RackSave { public bool broken, ac, full; public int damage; }
 [Serializable] public class SectorSave { public List<int> units = new List<int>(); public bool tripped, lamp; }
 [Serializable] public class SaveData {
-    public double bytes, total; public float time; public int[] up = new int[64]; public int goal, help, ties, sprays, sips, unitStock, acStock, scrap, peak; public bool won; public string when = ""; public int fmt, orders, days, dayBest; public Order order; public List<MachineSave> machines = new List<MachineSave>(); public List<int> parcels = new List<int>();
-    public List<int> bag = new List<int>(); public List<CableSave> cables = new List<CableSave>(); public List<RackSave> racks = new List<RackSave>(); public List<SectorSave> sectors = new List<SectorSave>(); public List<float> dust = new List<float>();
+    public double bytes, total; public float time; public int[] up = new int[Up.Most]; public int goal, help, ties, sprays, sips, unitStock, acStock, scrap, peak; public bool won; public string when = ""; public int fmt, orders, days, dayBest; public Order order; public List<MachineSave> machines = new List<MachineSave>(); public List<int> parcels = new List<int>();
+    public List<int> bag = new List<int>(); public List<CableSave> cables = new List<CableSave>(); public List<RackSave> racks = new List<RackSave>(); public List<SectorSave> sectors = new List<SectorSave>(); public List<float> dust = new List<float>(); public List<int> palete = new List<int>(), gambi = new List<int>(); public int[] canteiro = new int[4]; public float[] canteiroT = new float[4]; public int hortela;
 }
 
 public partial class Game : MonoBehaviour {
@@ -32,20 +32,23 @@ public partial class Game : MonoBehaviour {
     static bool Arg(string a) => Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0;
 
     void Awake() {
-        I = this; bool photos = Arg("-fotos"); test = photos || Arg("-autotest") || Arg("-fios") || Arg("-teclado") || Arg("-rede"); Psx.Load(test); if (Arg("-normal")) Psx.On = false; if (Arg("-vhs")) Psx.A.vhs = .6f; Fx.Quality = photos ? 2 : test ? 0 : PlayerPrefs.GetInt("quality", 2); ApplyQuality(); Application.targetFrameRate = -1;
+        I = this; bool photos = Arg("-fotos"); test = photos || Arg("-autotest") || Arg("-fios") || Arg("-teclado") || Arg("-rede") || Arg("-novos"); Psx.Load(test); if (Arg("-normal")) Psx.On = false; if (Arg("-vhs")) Psx.A.vhs = .6f; Fx.Quality = photos ? 2 : test ? 0 : PlayerPrefs.GetInt("quality", 2); ApplyQuality(); Application.targetFrameRate = -1;
         if (test) { Application.runInBackground = true; QualitySettings.vSyncCount = 0; }
-        sensitivity = PlayerPrefs.GetFloat("sens", 2f); SetVolume(PlayerPrefs.GetFloat("vol", 1), false); nick = CleanName(PlayerPrefs.GetString("nick", "")); voiceVol = PlayerPrefs.GetFloat("voz", .8f); slot = Mathf.Clamp(PlayerPrefs.GetInt("espaco", 0), 0, Slots3 - 1); audioSrc = gameObject.AddComponent<AudioSource>(); Ambience(); Setup(!test); Novidade.Procurar(test); if (test) StartCoroutine(photos ? Arg("-turma") ? PhotosRoom() : Photos() : Arg("-rede") ? NetTest() : Arg("-teclado") ? Arg("-maquinas") ? KeyMachines() : Arg("-velcro") ? KeyVelcro() : Arg("-saves") ? KeySaves() : Arg("-pedidos") ? KeyOrders() : KeyTest() : Arg("-fios") ? WireTest() : AutoTest());
+        sensitivity = PlayerPrefs.GetFloat("sens", 2f); SetVolume(PlayerPrefs.GetFloat("vol", 1), false); nick = CleanName(PlayerPrefs.GetString("nick", "")); voiceVol = PlayerPrefs.GetFloat("voz", .8f); slot = Mathf.Clamp(PlayerPrefs.GetInt("espaco", 0), 0, Slots3 - 1); audioSrc = gameObject.AddComponent<AudioSource>(); Ambience(); Setup(!test); Novidade.Procurar(test); if (test) StartCoroutine(photos ? Arg("-turma") ? PhotosRoom() : Photos() : Arg("-novos") ? NovosTest() : Arg("-rede") ? NetTest() : Arg("-teclado") ? Arg("-maquinas") ? KeyMachines() : Arg("-velcro") ? KeyVelcro() : Arg("-saves") ? KeySaves() : Arg("-pedidos") ? KeyOrders() : KeyTest() : Arg("-fios") ? WireTest() : AutoTest());
     }
     public void ApplyQuality() {
         int q = Fx.Quality; QualitySettings.vSyncCount = test ? 0 : 1; QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowResolution = q > 1 ? ShadowResolution.VeryHigh : q > 0 ? ShadowResolution.High : ShadowResolution.Low; QualitySettings.shadowDistance = q > 1 ? 55 : 35; QualitySettings.shadowCascades = q > 0 ? 4 : 1; QualitySettings.antiAliasing = 0; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; QualitySettings.pixelLightCount = 8; QualitySettings.realtimeReflectionProbes = true;
     }
 
     void Setup(bool load) {
-        machines.Clear(); boxes.Clear(); moving = null; spot = null; ghost = null; carry = turn = 0; Array.Clear(pend, 0, 64); Array.Clear(air, 0, air.Length); Array.Clear(heat, 0, heat.Length); ResetFuncoes(); ResetTricks(); World.Build(this); Things(); player = new GameObject("Jogador").AddComponent<Player>(); player.Init(); player.Teleport(new Vector3(1, .05f, -18f)); if (!test && PlayerPrefs.GetInt("terceira", 0) == 1) player.SetThird(true); player.LookAt(new Vector3(0, 2.4f, -6));
+        machines.Clear(); boxes.Clear(); moving = null; spot = null; ghost = null; carry = turn = 0; Array.Clear(pend, 0, pend.Length); Array.Clear(air, 0, air.Length); Array.Clear(heat, 0, heat.Length); ResetFuncoes(); ResetTricks(); ResetNovos(); World.Build(this); Things(); player = new GameObject("Jogador").AddComponent<Player>(); player.Init(); player.Teleport(new Vector3(1, .05f, -18f)); if (!test && PlayerPrefs.GetInt("terceira", 0) == 1) player.SetThird(true); player.LookAt(new Vector3(0, 2.4f, -6));
         int[] bad = { 2, 7, 10, 16, 21, 27, 32, 38, 45, 50, 55, 58, 64, 69, 75, 81, 86, 93 }, dmg = { 1, 1, 1, 2, 2, 2, 3, 3, 3, 1, 2, 3, 2, 3, 3, 3, 3, 3 }; for (int i = 0; i < bad.Length; i++) { racks[bad[i]].broken = true; racks[bad[i]].damage = dmg[i]; }
-        data = new SaveData { fmt = 3 }; if (load && PlayerPrefs.HasKey(Key)) { try { data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Key)) ?? new SaveData(); Restore(); } catch (Exception e) { Debug.LogWarning("Progresso salvo inválido: " + e.Message); PlayerPrefs.SetString(Key + ".ruim", PlayerPrefs.GetString(Key)); } }
+        data = new SaveData { fmt = 4 }; if (load && PlayerPrefs.HasKey(Key)) { try { data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Key)) ?? new SaveData(); Restore(); } catch (Exception e) { Debug.LogWarning("Progresso salvo inválido: " + e.Message); PlayerPrefs.SetString(Key + ".ruim", PlayerPrefs.GetString(Key)); } }
         Pending(); Stack(false); Settle(); Changed(false); RefreshCursor(); if (!Psx.On) StartCoroutine(Reflect());
     }
+    /// Elevador: a turma toda vê a mesma ordem.
+    public void LiftGo(bool alto) { if (Guest) Ask('l', w => w.Write(alto)); else Elevador.alto = alto; }
+    public void ShopBairro() { area = 4; foreach (var u in Up.All.Values) if (u.area == 4) { pick = u.id; break; } Open(Screen2.Shop); }
     public void Mirrors() => StartCoroutine(Reflect());
     IEnumerator Reflect(int only = -1) {
         if (Psx.On) yield break;
@@ -53,7 +56,7 @@ public partial class Game : MonoBehaviour {
         for (int s = 0; s < World.Rooms; s++) if (only < 0 || s == only) { yield return null; yield return null; if (s < World.roomProbes.Count && World.roomProbes[s]) World.roomProbes[s].RenderProbe(); }
     }
     void Restore() {
-        if (data.up == null || data.up.Length < 64) { var n = new int[64]; if (data.up != null) data.up.CopyTo(n, 0); data.up = n; }
+        if (data.up == null || data.up.Length < Up.Most) { var n = new int[Up.Most]; if (data.up != null) data.up.CopyTo(n, 0); data.up = n; }
         for (int i = 0; i < racks.Count && i < data.racks.Count; i++) { var r = racks[i]; r.broken = data.racks[i].broken; r.damage = data.racks[i].damage; rackFull[i] = data.racks[i].full; }
         for (int i = 0; i < sectors.Count && i < data.sectors.Count; i++) { sectors[i].tripped = data.sectors[i].tripped; sectors[i].lampFixed = data.sectors[i].lamp; }
         for (int i = 0; i < dust.Count && i < data.dust.Count; i++) dust[i].amount = data.dust[i];
@@ -82,7 +85,7 @@ public partial class Game : MonoBehaviour {
         if (!s.On) return 0; double sum = 0, b = .08 + .03 * Lv(U.Antena), room = .08 + .04 * Lv(U.Placa); int full = 0; var f = new double[World.PerRoom];
         for (int i = 0; i < World.PerRoom; i++) { var r = racks[s.index * World.PerRoom + i]; bool all = r.Full; if (all) full++; f[i] = r.Factor * (1 + (all ? b : 0) + (all && r.Tied > .99f ? .05 : 0) + (r.Ten ? .08 * Lv(U.Capricho) : 0)); }
         foreach (var c in cables) if (c.done && c.sector == s.index) sum += Cable.CatRate[c.cat] * (f[c.plugs[0].port.rack.index % World.PerRoom] + f[c.plugs[1].port.rack.index % World.PerRoom]) / 2;
-        return sum * CableRate(s.index) * (full == World.PerRoom ? 1 + room : 1) * (s.lampFixed ? 1 + .04 * Lv(U.Andaime) : 1) * (s.index == prime ? 2 : 1) * TrickBoost(s.index) * (1 + flowS) * (1 + .06 * Lv(U.Torre)) * (1 + Team) * (1 - Bill);
+        return sum * CableRate(s.index) * (full == World.PerRoom ? 1 + room : 1) * (s.lampFixed ? 1 + .04 * Lv(U.Andaime) : 1) * (s.index == prime ? 2 : 1) * TrickBoost(s.index) * NovosRende(s.index) * (1 + flowS) * (1 + .06 * Lv(U.Torre)) * (1 + Team) * (1 - Bill);
     }
     /// Festa na laje: metas e racks completos pagam mais.
     double Feast => 1 + .5 * Lv(U.Festa);
@@ -94,7 +97,7 @@ public partial class Game : MonoBehaviour {
     public int CablesOver(Cable c) { if (c.loose) return 0; int n = 0; foreach (var o in cables) if (!o.loose && o.heap == c.heap && o.order > c.order) n++; return Mathf.Min(6, (n + 2) / 3); }
     /// Cada monte baixa conforme os cabos dele saem.
     void Settle() { var n = new int[World.piles.Count]; foreach (var c in cables) if (!c.loose) n[c.heap]++; for (int i = 0; i < n.Length; i++) { var h = World.piles[i]; h.goal = n[i] == 0 ? 0 : .05f + .95f * n[i] / h.n; if (h.gone != (n[i] == 0)) { h.gone = !h.gone; World.Regrid(h); } } foreach (var c in cables) c.Settle(World.piles[c.heap].goal); }
-    int Capacity => BodyRoom + (Role == 1 ? 2 : 0) + 2 * Lv(U.Mochila) + (Riding(U.Feira) ? 5 * Lv(U.Feira) : Riding(U.Bike) ? 2 * Lv(U.Bike) : 0);
+    int Capacity => who && who.id >= 200 ? 999 : Lugares(BodyRoom + (Role == 1 ? 2 : 0) + 2 * Lv(U.Mochila) + (Riding(U.Feira) ? 5 * Lv(U.Feira) : Riding(U.Bike) ? 2 * Lv(U.Bike) : 0));
     bool Second(List<Plug> l, int i) { int j = l.IndexOf(l[i].Other); return Has(U.Par) && j >= 0 && j < i; }
     public const int MostEnds = 40;
     int BodyRoom => 1 + Lv(U.Pregador) + Lv(U.Cinto);
@@ -110,7 +113,7 @@ public partial class Game : MonoBehaviour {
     /// Peso na mão: o maço pesa como uma ponta, e o que passa do corpo vai na mochila pela metade.
     public float CarryFactor { get {
         float w = 0; int n = 0; for (int i = 0; i < held.Count; i++) if (!Second(held, i)) { w += .09f + (held[i].Other.port ? .07f : .05f); n++; } if (n == 0) return carry > 0 ? Lug : 1;
-        int s = Slots(held); float back = Mathf.Clamp(s - BodyRoom, 0, 2 * Lv(U.Mochila)); w = w / n * (s - back * .5f) * (1 - .12f * Lv(U.Luva)) * (1 - .08f * Lv(U.Cinta)); return Mathf.Clamp(1 - w, .4f, 1) * (carry > 0 ? Lug : 1); } }
+        int s = Slots(held); float back = Mathf.Clamp(s - BodyRoom, 0, 2 * Lv(U.Mochila)); w = w / n * (s - back * .5f) * (1 - .12f * Lv(U.Luva)) * (1 - .08f * Lv(U.Cinta)) * (lanche == 0 ? .5f : 1); return Mathf.Clamp(1 - w, .4f, 1) * (carry > 0 ? Lug : 1); } }
     public bool OnStain(Vector3 p) { foreach (var d in dust) if (!d.rack && d.amount > .3f && Mathf.Abs(d.transform.position.x - p.x) < 1 && Mathf.Abs(d.transform.position.z - p.z) < 1) return true; return false; }
     public static string Fmt(double v) { if (v < 0) return "−" + Fmt(-v); string[] u = { "B", "KB", "MB", "GB", "TB", "PB" }; int i = 0; while (v >= 999.5 && i < 5) { v /= 1000; i++; } return v.ToString(v >= 100 || i == 0 ? "0" : v >= 10 ? "0.0" : "0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " " + u[i]; }
 
@@ -119,7 +122,7 @@ public partial class Game : MonoBehaviour {
         if (p.held || p.port || p.riding) return false;
         if (held.Contains(p.Other) && !Has(U.Par)) { Buzz("As duas pontas do mesmo cabo só com o Par casado, da vendinha."); return false; }
         if (!Fits(p)) { Buzz(Capacity == 1 ? "Uma ponta por vez. O pregador de varal, da vendinha, leva mais." : "Sem lugar para mais uma ponta."); return false; }
-        if (p.cable.knots > 0) { if (!who) OpenKnot(p); return false; }
+        if (p.cable.knots > 0) { if (!Coxinha) { if (!who) OpenKnot(p); return false; } p.cable.Untangle(); Earn(CableRate(p.cable.sector) * 8, "Nó solto na coxinha"); }
         bool first = !p.cable.loose; p.cable.Release(); p.parked = false; p.held = true; p.taut = 0; p.by = who; held.Add(p); if (first) Settle(); Sound(420, .07f); if (tool > 1) tool = 0; return true;
     }
     /// Braçada: depois da ponta escolhida, leva junto as vizinhas livres e sem nó.
@@ -210,7 +213,9 @@ public partial class Game : MonoBehaviour {
     public bool Owned(int t) => t == 0 || Has(new[] { U.Bota, U.Maleta, U.Jato, U.Rastelo, U.Ima, U.Grafite, U.Velcro }[t]);
 
     // ---------- loja ----------
-    public bool Unlocked(Up u) => u.reqLv == 0 || Bought(u.req) >= u.reqLv;
+    /// Já está na prateleira? Produto do bairro novo espera a sala dele abrir.
+    public bool Shown(Up u) => u.room < 0 || sectors.Count > u.room && sectors[u.room].open || Bought(u.id) > 0;
+    public bool Unlocked(Up u) => Shown(u) && (u.reqLv == 0 || Bought(u.req) >= u.reqLv);
     public bool CanBuy(Up u) => Unlocked(u) && Bought(u.id) < u.Max && data.bytes + Credit >= u.price[Bought(u.id)];
     /// Fiado: quanto dá para ficar devendo, em minutos do sinal de agora.
     public double Credit => rate * 60 * Up.Credit[Lv(U.Fiado)];
@@ -232,7 +237,7 @@ public partial class Game : MonoBehaviour {
     public void Open(Screen2 s) { if (who) return; if (player && player.target is Computer && (s == Screen2.Shop || s == Screen2.Console)) Refill(); screen = s; if (s == Screen2.Room) roomPick = slot; RefreshCursor(); }
     void RefreshCursor() { if (test) return; bool free = Paused && screen != Screen2.Chat; Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
     public void Say(string s) { if (Told('T', w => w.Write(s))) return; toast = s; toastT = 4.5f; }
-    void Buzz(string s) { Sound(130, .14f); Say(s); }
+    public void Buzz(string s) { Sound(130, .14f); Say(s); }
     void Incident() {
         incident = (260 + UnityEngine.Random.value * 160) * (1 + .25f * Lv(U.Chave)); if (Linked < 24 || !Has(U.Maleta)) return; int bad = 0; foreach (var r in racks) if (r.broken && r.Used > 0) bad++; if (bad > 0) return;
         var l = racks.FindAll(r => !r.broken && r.Used > 3); if (l.Count == 0) return; var x = l[UnityEngine.Random.Range(0, l.Count)]; x.broken = true; x.damage = UnityEngine.Random.Range(1, Lv(U.Maleta) + 1); Alert("Rack " + x.Letter + " parou: conserte com a maleta."); Sound(100, .6f); Changed();
@@ -252,9 +257,9 @@ public partial class Game : MonoBehaviour {
         Net(); Discos(); if (!test) TickNews(); float dt = Time.deltaTime; toastT -= dt; popT -= dt; Keys(); if (winSoon) { winSoon = false; Open(Screen2.Win); }
         bool wet = player.jet.activeSelf; if (wet != water.isPlaying) { if (wet) water.Play(); else water.Stop(); }
         if (screen == Screen2.Knot) TickKnot(); if (Online || screen != Screen2.Menu && screen != Screen2.Room && screen != Screen2.Win && screen != Screen2.Saves && screen != Screen2.Nome) { data.time += dt; data.bytes += rate * dt; data.total += rate * dt; }
-        if (!Frozen) { coffeeT -= dt; coffeeCd -= dt; crowd = true; TickFuncoes(dt); TickLift(dt); TickTricks(dt); if (Guest) { flowT -= dt; primeT -= dt; if (HasOrder) Ord.t = Mathf.Max(0, Ord.t - dt); } else { Prime(dt); TickOrders(dt); } if (!Guest && flowT > 0 && (flowT -= dt) <= 0) { flowS -= .02f; if (flowS < .005f) flowS = flowT = 0; else flowT = 1.5f; Recount(); } foreach (var h in World.piles) if (h.t && h.k != h.goal) { h.k = Mathf.MoveTowards(h.k, h.goal, dt * .25f); h.t.localScale = new Vector3(1, Mathf.Max(h.k, .01f), 1); bool see = h.k > .012f; if (h.t.gameObject.activeSelf != see) h.t.gameObject.SetActive(see); } if (!Guest) { foreach (var r in racks) r.Tick(dt); Overload(dt); incident -= dt; if (incident <= 0 && !test) Incident(); } crowd = false; }
+        if (!Frozen) { coffeeT -= dt; coffeeCd -= dt; crowd = true; TickFuncoes(dt); TickLift(dt); TickTricks(dt); TickNovos(dt); if (Guest) { flowT -= dt; primeT -= dt; if (HasOrder) Ord.t = Mathf.Max(0, Ord.t - dt); } else { Prime(dt); TickOrders(dt); } if (!Guest && flowT > 0 && (flowT -= dt) <= 0) { flowS -= .02f; if (flowS < .005f) flowS = flowT = 0; else flowT = 1.5f; Recount(); } foreach (var h in World.piles) if (h.t && h.k != h.goal) { h.k = Mathf.MoveTowards(h.k, h.goal, dt * .25f); h.t.localScale = new Vector3(1, Mathf.Max(h.k, .01f), 1); bool see = h.k > .012f; if (h.t.gameObject.activeSelf != see) h.t.gameObject.SetActive(see); } if (!Guest) { foreach (var r in racks) r.Tick(dt); Overload(dt); incident -= dt; if (incident <= 0 && !test) Incident(); } crowd = false; }
         slowT += dt; if (slowT > .5f) { slowT = 0; foreach (var r in racks) r.Refresh(); foreach (var s in sectors) s.Refresh(); foreach (var r in racks) r.near = (r.transform.position - player.transform.position).sqrMagnitude < 260; foreach (var p in ports) p.Show(); Recount(); Shadows(); Knots(); var eye = player.cam.transform.position; foreach (var c in cables) c.Near(eye); foreach (var r in racks) r.labels.SetActive((r.transform.position - eye).sqrMagnitude < 170); } saveT += dt; if (saveT > 20) { saveT = 0; Save(); }
-        if (!Guest) { Slip(); foreach (var m in mates) As(m, Slip); } Guides(); PortLights();
+        if (!Guest) { Slip(); foreach (var m in mates) As(m, Slip); foreach (var m in cargas.Values) if (m && m.held.Count > 0) As(m, Slip); } Guides(); PortLights();
     }
     /// Esticado demais, o cabo escapa da mão: na hora se passou muito, ou depois de meio segundo se passou pouco (ele pode ainda estar sendo puxado).
     void Slip() {
@@ -279,7 +284,7 @@ public partial class Game : MonoBehaviour {
     }
     static Mesh arrow; static Mesh Arrow { get { if (arrow) return arrow; arrow = new Mesh { vertices = new[] { new Vector3(-.5f, 0, -.3f), new Vector3(0, 0, .3f), new Vector3(.5f, 0, -.3f), new Vector3(0, 0, -.02f) }, triangles = new[] { 0, 1, 3, 3, 1, 2 } }; arrow.RecalculateNormals(); arrow.RecalculateBounds(); return arrow; } }
     void Guides() {
-        used = 0; Beads(); FussGuides(); MachineGuides(); TrickGuides();
+        used = 0; Beads(); FussGuides(); MachineGuides(); TrickGuides(); NovosGuias();
         int luz = Lv(U.Vaga), sin = luz < 2 ? 0 : luz, sc = Lv(U.Giz) > 1 ? 3 : Lv(U.Giz); var seen = new HashSet<Rack>(); var went = new HashSet<Rack>(); float pulse = .75f + .25f * Mathf.Sin(Time.time * 5);
         for (int i = held.Count - 1; i >= 0; i--) {
             var p = held[i].target; var c = World.SecCol[p.rack.sector]; Vector3 at = p.transform.position, up = Vector3.up, side = p.transform.right, face = p.rack.Out; var turn = p.transform.rotation; bool main = i == held.Count - 1;

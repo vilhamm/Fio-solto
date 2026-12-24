@@ -38,21 +38,21 @@ public partial class Game {
     void Ask(char type, Action<BinaryWriter> fill = null) => up?.Send(Pack(type, fill));
     void All(byte[] b) { foreach (var m in mates) m.link?.Send(b); }
     /// Aviso, som e dinheiro na tela vão para quem fez a ação. Devolve se já foi entregue a outro.
-    bool Told(char type, Action<BinaryWriter> fill) { if (who) { who.link.Send(Pack(type, fill)); return true; } if (crowd && Hosting && mates.Count > 0) All(Pack(type, fill)); return false; }
+    bool Told(char type, Action<BinaryWriter> fill) { if (who) { who.link?.Send(Pack(type, fill)); return true; } if (crowd && Hosting && mates.Count > 0) All(Pack(type, fill)); return false; }
     public void Everyone(Action a) { var w = who; bool c = crowd; who = null; crowd = true; try { a(); } finally { who = w; crowd = c; } }
     void Pop(string s) { if (Told('E', w => w.Write(s))) return; pop = s; popT = 2.4f; }
     public void Flung(Cable c, Vector3 v) { if (Hosting) All(Pack('F', w => { w.Write((ushort)c.id); W3(w, v); })); }
     /// Faz uma ação com as mãos de outro jogador.
     void As(Mate m, Action a) {
         var (h0, t0, c0, r0, g0, v0, s0, w0, cr, cl) = (held, tool, carry, turn, magnet, moving, spot, who, crowd, carryLv); if (!who) ownCarry = carry; carryLv = m.carryLv; held = m.held; tool = m.tool; carry = m.carry; turn = 0; magnet = m.magnet; moving = m.moving; spot = null; who = m; crowd = false;
-        try { a(); } finally { bool dt = tool != m.tool, dc = carry != m.carry || moving != m.moving; m.tool = tool; m.carry = carry; m.carryLv = carryLv; m.moving = moving; (held, tool, carry, turn, magnet, moving, spot, who, crowd, carryLv) = (h0, t0, c0, r0, g0, v0, s0, w0, cr, cl); if (dt || dc) m.link.Send(Pack('Y', w => { w.Write((byte)m.carry); w.Write(m.moving ? m.moving.uid : 0); w.Write((byte)(dt ? m.tool : 255)); w.Write((byte)m.carryLv); })); }
+        try { a(); } finally { bool dt = tool != m.tool, dc = carry != m.carry || moving != m.moving; m.tool = tool; m.carry = carry; m.carryLv = carryLv; m.moving = moving; (held, tool, carry, turn, magnet, moving, spot, who, crowd, carryLv) = (h0, t0, c0, r0, g0, v0, s0, w0, cr, cl); if (dt || dc) m.link?.Send(Pack('Y', w => { w.Write((byte)m.carry); w.Write(m.moving ? m.moving.uid : 0); w.Write((byte)(dt ? m.tool : 255)); w.Write((byte)m.carryLv); })); }
     }
     int IdOf(Interactable t) => t is Machine m ? Loose + m.uid : t is Parcel p ? Loose + p.uid : code.TryGetValue(t, out int k) ? k : -1;
     Interactable ById(int id) { if (id >= Loose) { foreach (var m in machines) if (m.uid == id - Loose) return m; foreach (var p in boxes) if (p.uid == id - Loose) return p; return null; } return id >= 0 && id < all.Count ? all[id] : null; }
     static int ModeOf(Interactable t) => t is Port p ? p.Mode : t is Machine m ? m.Mode : 0;
     /// O jogador usou alguma coisa. Convidado pede ao dono da sala; o que é só da tela dele acontece aqui mesmo.
     public void Act(Interactable t) {
-        if (!Guest || t is Computer || t is Trick { Mine: true } || t is RackDoor || t is Vehicle || t is Dust || t is Plug k && k.cable.knots > 0 || t is Port q && !q.plug && (held.Count == 0 || q.rack.broken || !held.Exists(h => h.target == q))) { t.Use(); return; }
+        if (!Guest || t is Computer || t is Trick { Mine: true } || t is Peca { mine: true } || t is RackDoor || t is Vehicle || t is Dust || t is Plug k && k.cable.knots > 0 && !Coxinha || t is Port q && !q.plug && (held.Count == 0 || q.rack.broken || !held.Exists(h => h.target == q))) { int bagN = data.bag.Count; t.Use(); if (!Guest) Garfo(t, bagN); return; }
         Ask('u', w => { w.Write(IdOf(t)); w.Write((byte)ModeOf(t)); w.Write((byte)tool); w.Write(Input.GetKey(KeyCode.LeftControl) || armfulInTest); });
     }
     bool armfulInTest;
@@ -141,11 +141,12 @@ public partial class Game {
     bool FromGuest(Mate m, byte[] b) {
         using var r = new BinaryReader(new MemoryStream(b)); char c = (char)r.ReadByte(); switch (c) {
             case 'p': {
-                var p = R3(r); float y = F1(r), pt = F1(r); int tb = r.ReadByte(); m.Strike((tb & 16) != 0); m.tool = Mathf.Min(tb & 15, 6); m.magnet = Mathf.Clamp(r.ReadByte(), 0, World.Rooms - 1); int k = r.ReadByte(); m.height = Mathf.Clamp(F1(r), 0, 20); m.wet = r.ReadBoolean(); m.Dance(r.ReadByte()); m.Pose(p, y, pt); var v = k == 255 ? null : cars.Find(x => (int)x.kind == k); if (v == m.ride) return false;
+                var p = R3(r); float y = F1(r), pt = F1(r); int tb = r.ReadByte(); m.Strike((tb & 16) != 0); m.tool = Mathf.Min(tb & 15, 6); m.magnet = Mathf.Clamp(r.ReadByte(), 0, World.Rooms - 1); int k = r.ReadByte(); m.height = Mathf.Clamp(F1(r), 0, 20); m.wet = r.ReadBoolean(); m.Dance(r.ReadByte()); if (k == 247) { var dp = R3(r); float dy = F1(r); if (droneDono == m.id) { dp.y = Mathf.Clamp(dp.y, .3f, 10.5f); dronePos = dp; droneYaw = dy; } } m.modo = k >= 245 && k < 255 ? k : 0; bool desceu = k >= 245 && m.Desce(); m.Pose(p, y, pt); if (desceu) { As(m, TrimHeld); return true; } var v = k >= 245 ? null : cars.Find(x => (int)x.kind == k); if (v == m.ride) return false;
                 if (v && (!Has(v.kind) || player.ride == v || Taken(v.kind))) { m.link.Send(Pack('O')); return false; } m.Mount(v); As(m, TrimHeld); return true; }
-            case 'u': { var t = ById(r.ReadInt32()); int mode = r.ReadByte(), tl = Mathf.Clamp(r.ReadByte(), 0, 6); m.tool = tl; m.ctrl = r.ReadBoolean(); if (!t || t is Vehicle || t is Computer || t is RackDoor) return false; As(m, () => { if (!t.gameObject.activeInHierarchy || !(t is Port) && !t.Ready || ModeOf(t) != mode || carry > 0) return; t.Use(); }); m.ctrl = false; return true; }
+            case 'B': { int op = r.ReadByte(), a = r.ReadInt16(); Vector3 p = R3(r), v = R3(r); As(m, () => Faz(op, a, p, v)); return true; }
+            case 'u': { var t = ById(r.ReadInt32()); int mode = r.ReadByte(), tl = Mathf.Clamp(r.ReadByte(), 0, 6); m.tool = tl; m.ctrl = r.ReadBoolean(); if (!t || t is Vehicle || t is Computer || t is RackDoor) return false; As(m, () => { if (!t.gameObject.activeInHierarchy || !(t is Port) && !t.Ready || ModeOf(t) != mode || carry > 0) return; int bagN = data.bag.Count; t.Use(); Garfo(t, bagN); }); m.ctrl = false; return true; }
             case 'x': { var t = ById(r.ReadUInt16()) as Port; if (t) As(m, () => Detach(t)); return true; }
-            case 'q': As(m, Drop); return true;
+            case 'q': As(m, Drop); return true; case 'l': Elevador.alto = r.ReadBoolean(); return true;
             case 'a': As(m, () => { if (carry == 0) DropAll(); }); return true;
             case 't': { m.tool = Mathf.Clamp(r.ReadByte(), 0, 6); m.magnet = Mathf.Clamp(r.ReadByte(), 0, World.Rooms - 1); var p = R3(r); var e = R3(r); if (!Owned(m.tool)) return false; var (p0, r0) = (m.eye.position, m.eye.rotation); m.eye.SetPositionAndRotation(p, Quaternion.Euler(e)); try { As(m, () => UseTool(m.eye, true, true)); } finally { m.eye.SetPositionAndRotation(p0, r0); } return true; }
             case 'c': { int n = r.ReadByte(); for (int i = 0; i < n; i++) { int d = r.ReadUInt16(); float v = Mathf.Clamp(F1(r), 0, 2); if (d < dust.Count) As(m, () => Clean(dust[d], v)); } return n > 0; }
@@ -163,9 +164,10 @@ public partial class Game {
         throw new InvalidDataException("recado " + (int)c);
     }
     void Poses(BinaryWriter w) {
-        var pt = player.transform; w.Write((byte)(mates.Count + 1)); void One(int id, Vector3 p, float yaw, float pitch, int tl, int cr, Vehicle ride, float h, bool wet, byte em) { w.Write((byte)id); W3(w, p); w.Write(yaw); w.Write(pitch); w.Write((byte)tl); w.Write((byte)cr); w.Write((byte)(ride ? (int)ride.kind : 255)); w.Write(h); w.Write(wet); w.Write(em); }
-        One(1, pt.position, player.DrawYaw, player.DrawPitch, tool | Punch, carry, player.ride, player.ride ? player.ride.height : 0, player.jet.activeSelf, player.EmoteRaw); foreach (var m in mates) One(m.id, m.goal, m.yaw, m.pitch, m.tool | (m.hitting ? 16 : 0), m.carry, m.ride, m.height, m.wet, m.EmoteRaw);
+        var pt = player.transform; w.Write((byte)(mates.Count + 1)); void One(int id, Vector3 p, float yaw, float pitch, int tl, int cr, Vehicle ride, float h, bool wet, byte em, int modo) { w.Write((byte)id); W3(w, p); w.Write(yaw); w.Write(pitch); w.Write((byte)tl); w.Write((byte)cr); w.Write((byte)(ride ? (int)ride.kind : modo > 0 ? modo : 255)); w.Write(h); w.Write(wet); w.Write(em); }
+        One(1, pt.position, player.DrawYaw, player.DrawPitch, tool | Punch, carry, player.ride, player.ride ? player.ride.height : 0, player.jet.activeSelf, player.EmoteRaw, player.Carona); foreach (var m in mates) One(m.id, m.goal, m.yaw, m.pitch, m.tool | (m.hitting ? 16 : 0), m.carry, m.ride, m.height, m.wet, m.EmoteRaw, m.modo);
         W3(w, arm.At); W3(w, sweep.transform.position); w.Write(sweep.transform.eulerAngles.y); var l = Rider.all.FindAll(x => x.plug && x.plug.riding); bool load = arm.Load && arm.Load.riding; w.Write((byte)(l.Count + (load ? 1 : 0))); foreach (var x in l) { w.Write((ushort)code[x.plug]); W3(w, x.plug.cable.End(x.plug.end)); w.Write(true); } if (load) { w.Write((ushort)code[arm.Load]); W3(w, arm.Load.cable.End(arm.Load.end)); w.Write(false); }
+        PosNovos(w);
     }
     static int EndOf(Plug p) => p.port ? 1 : p.riding ? 2 : p.parked ? 3 : p.held ? 4 : 0;
     static int CodeOf(Cable c) => (c.loose ? 1 : 0) | Mathf.Clamp(c.knots, 0, 3) << 1 | c.cat << 3 | (c.tied ? 32 : 0) | (c.done ? 64 : 0) | (c.paid ? 128 : 0) | EndOf(c.plugs[0]) << 8 | EndOf(c.plugs[1]) << 11;
@@ -173,9 +175,9 @@ public partial class Game {
     /// Manda para um jogador só o que mudou desde a última vez.
     void Flush(Mate m, float now) {
         var bag = new List<byte[]>(); void Once(string key, char type, Action<BinaryWriter> fill) { var b = Pack(type, fill); if (m.sent.TryGetValue(key, out var o) && o.AsSpan().SequenceEqual(b)) return; m.sent[key] = b; bag.Add(b); }
-        Once("I", 'I', w => { w.Write((byte)(mates.Count + 1)); w.Write((byte)1); w.Write(MyName); foreach (var q in mates) { w.Write((byte)q.id); w.Write(q.nick); } }); Once("U", 'U', w => { for (int i = 0; i < 64; i++) w.Write((byte)data.up[i]); }); Once("K", 'K', w => { w.Write((ushort)boxes.Count); foreach (var p in boxes) { w.Write(p.uid); w.Write((byte)p.id); W3(w, p.home); } }); Once("M", 'M', Machines);
+        Once("I", 'I', w => { w.Write((byte)(mates.Count + 1)); w.Write((byte)1); w.Write(MyName); foreach (var q in mates) { w.Write((byte)q.id); w.Write(q.nick); } }); Once("U", 'U', w => { for (int i = 0; i < Up.Most; i++) w.Write((byte)data.up[i]); }); Once("K", 'K', w => { w.Write((ushort)boxes.Count); foreach (var p in boxes) { w.Write(p.uid); w.Write((byte)p.id); W3(w, p.home); } }); Once("M", 'M', Machines); Once("EL", 'e', w => w.Write(Elevador.alto));
         var l = new List<int>(); for (int i = 0; i < cables.Count; i++) { int k = CodeOf(cables[i]); if (k != m.cab[i]) { m.cab[i] = k; l.Add(i); } } if (l.Count > 0) bag.Add(Pack('C', w => { w.Write((ushort)l.Count); foreach (int i in l) { var c = cables[i]; w.Write((ushort)i); w.Write((ushort)m.cab[i]); foreach (var p in c.plugs) if (EndOf(p) == 2 || EndOf(p) == 3) W3(w, c.End(p.end)); } }));
-        void Hands(int id, List<Plug> h) => Once("H" + id, 'H', w => { w.Write((byte)id); w.Write((byte)h.Count); foreach (var p in h) w.Write((ushort)code[p]); }); Hands(1, held); foreach (var q in mates) Hands(q.id, q.held);
+        void Hands(int id, List<Plug> h) => Once("H" + id, 'H', w => { w.Write((byte)id); w.Write((byte)h.Count); foreach (var p in h) w.Write((ushort)code[p]); }); Hands(1, held); foreach (var q in mates) Hands(q.id, q.held); foreach (var q in cargas.Values) if (q) Hands(q.id, q.held); Once("NV", 'n', PackNovos);
         Once("B", 'B', w => { foreach (var v in cars) { bool on = player.ride == v || Taken(v.kind); w.Write(on); if (!on) { W3(w, v.transform.position); w.Write(v.transform.eulerAngles.y); } } });
         int had = bag.Count; Once("Q", 'Q', PackTurno); if (bag.Count > had) m.tD = 0; SendTricks(m, bag);
         if (now >= m.tD) { m.tD = now + .2f; bag.Add(Pack('D', w => { w.Write(data.bytes); w.Write(data.total); w.Write(data.time); w.Write(data.goal); w.Write(data.help); w.Write(data.ties); w.Write(data.sprays); w.Write(data.sips); w.Write(data.unitStock); w.Write(data.acStock); w.Write((byte)Mathf.Min(255, data.bag.Count)); for (int i = 0; i < data.bag.Count && i < 255; i++) w.Write((byte)data.bag[i]); w.Write(liftHot); w.Write(data.scrap); w.Write(data.peak); w.Write(data.won); w.Write(data.orders); w.Write(rate); w.Write(flowT); w.Write(flowS); w.Write((sbyte)prime); w.Write(primeT); w.Write(HasOrder); if (HasOrder) { var o = Ord; w.Write((byte)o.kind); w.Write((byte)o.room); w.Write((ushort)o.need); w.Write((ushort)o.got); w.Write((byte)o.who); w.Write((short)o.rack); w.Write(o.t); } w.Write(dayT); w.Write(ev == null ? 0 : ev.t); })); }
@@ -193,7 +195,7 @@ public partial class Game {
     void GuestTick() {
         string end = null; try { while (up.inbox.TryDequeue(out var b)) if ((end = FromHost(b)) != null) break; } catch (Exception e) { Debug.LogWarning("Recado ruim da sala: " + e); end = "A ligação com a sala se perdeu."; }
         if (end == null && up.dead && up.inbox.IsEmpty) end = "A ligação com a sala caiu."; if (end != null) { Leave(end); return; }
-        float now = Time.realtimeSinceStartup, dt = Time.deltaTime; if (now >= poseT) { poseT = now + .05f; var pt = player.transform; Ask('p', w => { W3(w, pt.position); w.Write(player.DrawYaw); w.Write(player.DrawPitch); w.Write((byte)(tool | Punch)); w.Write((byte)magnet); w.Write((byte)(player.ride ? (int)player.ride.kind : 255)); w.Write(player.ride ? player.ride.height : 0); w.Write(player.jet.activeSelf); w.Write(player.EmoteRaw); }); }
+        float now = Time.realtimeSinceStartup, dt = Time.deltaTime; if (now >= poseT) { poseT = now + .05f; var pt = player.transform; Ask('p', w => { W3(w, pt.position); w.Write(player.DrawYaw); w.Write(player.DrawPitch); w.Write((byte)(tool | Punch)); w.Write((byte)magnet); w.Write((byte)(player.ride ? (int)player.ride.kind : player.Carona > 0 ? player.Carona : 255)); w.Write(player.ride ? player.ride.height : 0); w.Write(player.jet.activeSelf); w.Write(player.EmoteRaw); if (!player.ride && player.modo == 3) { W3(w, dronePos); w.Write(droneYaw); } }); }
         if (scrub.Count > 0 && now >= scrubT) { scrubT = now + .1f; Ask('c', w => { int n = Mathf.Min(255, scrub.Count); w.Write((byte)n); foreach (var p in scrub) { if (n-- <= 0) break; w.Write((ushort)dust.IndexOf(p.Key)); w.Write(p.Value); } }); scrub.Clear(); }
         for (int i = 0; i < dust.Count; i++) { if (scrubAt.TryGetValue(dust[i], out float t)) { if (now - t < .9f) continue; scrubAt.Remove(dust[i]); } dust[i].amount = dirtNow[i]; }
         foreach (var p in hooks) { var h = p.Value; h.pos = Vector3.Lerp(h.pos, h.goal, 1 - Mathf.Exp(-dt * 14)); if (p.Key.riding) p.Key.cable.Pin(p.Key.end, h.pos); if (h.t) h.t.position = h.pos + Vector3.up * .12f; }
@@ -202,12 +204,13 @@ public partial class Game {
     string FromHost(byte[] b) {
         using var r = new BinaryReader(new MemoryStream(b)); switch ((char)r.ReadByte()) {
             case 'X': { var s = Line(r); return s == "" ? "A sala fechou." : s; }
-            case 'G': { int n = r.ReadUInt16(), was = OpenRooms(); bool deep = false; for (int i = 0; i < n; i++) { var q = r.ReadBytes(r.ReadInt32()); deep |= q[0] != 'D' && q[0] != 'W' && q[0] != 'R' && q[0] != 'N' && q[0] != 'Q' && q[0] != 'S'; State(q); } if (deep || !joined) { Settle(); Homes(); } Changed(false); int open = OpenRooms(); if (!joined) { joined = true; if (!test && Role == 0) PickRole(PlayerPrefs.GetInt("funcao", 0)); StartCoroutine(Reflect()); Say("Você está no galpão de " + HostNick + "."); } else if (open != was) for (int s = 0; s < World.Rooms; s++) if ((open & ~was & 1 << s) != 0) { ShowCard(s); StartCoroutine(Reflect(s)); } return null; }
+            case 'G': { int n = r.ReadUInt16(), was = OpenRooms(); bool deep = false; for (int i = 0; i < n; i++) { var q = r.ReadBytes(r.ReadInt32()); deep |= q[0] != 'D' && q[0] != 'W' && q[0] != 'R' && q[0] != 'N' && q[0] != 'Q' && q[0] != 'S' && q[0] != 'n'; State(q); } if (deep || !joined) { Settle(); Homes(); } Changed(false); int open = OpenRooms(); if (!joined) { joined = true; if (!test && Role == 0) PickRole(PlayerPrefs.GetInt("funcao", 0)); StartCoroutine(Reflect()); Say("Você está no galpão de " + HostNick + "."); } else if (open != was) for (int s = 0; s < World.Rooms; s++) if ((open & ~was & 1 << s) != 0) { ShowCard(s); StartCoroutine(Reflect(s)); } return null; }
             case 'P': FromPoses(r); return null; case 'T': Say(r.ReadString()); return null; case 'E': pop = r.ReadString(); popT = 2.4f; return null; case 'L': Note(r.ReadString()); return null;
             case 'S': { float hz = Mathf.Clamp(F1b(r), 20, 5000), len = Mathf.Clamp(F1b(r), .01f, 3), v = Mathf.Clamp01(F1b(r)); Sound(hz, len, v); return null; }
             case 'F': { int id = r.ReadUInt16(); var v = R3(r); if (id < cables.Count) cables[id].Fling(v); return null; }
             case 'O': if (player.ride) { player.Leave(); Buzz("Outra pessoa pegou primeiro."); } return null;
             case 'Y': { int c = r.ReadByte(), uid = r.ReadInt32(), tl = r.ReadByte(); carryLv = r.ReadByte(); if (carry != c) turn = 0; carry = c; moving = uid == 0 ? null : machines.Find(x => x.uid == uid); if (carry == 0) HideGhost(); if (tl < 7) tool = tl; return null; }
+            case 'B': FromMostra(r); return null;
             case 'V': { var v = R3(r); string s = CleanName(r.ReadString()); Bumped(Vector3.ClampMagnitude(v, 2), s, r.ReadBoolean()); return null; }
             case 'A': { int id = r.ReadByte(); string s = CleanName(r.ReadString()); if (s != "") Called(id, s); return null; }
             case 'J': { int id = r.ReadByte(); Heard(id, CleanLine(r.ReadString())); return null; }
@@ -221,13 +224,13 @@ public partial class Game {
     void State(byte[] b) {
         using var r = new BinaryReader(new MemoryStream(b)); switch ((char)r.ReadByte()) {
             case 'I': { int n = r.ReadByte(); var ids = new HashSet<int>(); for (int i = 0; i < n; i++) { int id = r.ReadByte(); string s = CleanName(r.ReadString()); if (id == myId) given = s; if (id == myId || id < 1 || id > Most) continue; ids.Add(id); var m = mates.Find(x => x.id == id); if (m && m.nick != s) { mates.Remove(m); Destroy(m.gameObject); m = null; } if (!m) mates.Add(Mate.Make(id, s, Born(id))); } foreach (var m in mates.ToArray()) if (!ids.Contains(m.id)) { m.Mount(null); foreach (var p in m.held) p.held = false; mates.Remove(m); Destroy(m.gameObject); } break; }
-            case 'U': for (int i = 0; i < 64; i++) data.up[i] = r.ReadByte(); break;
+            case 'U': for (int i = 0; i < Up.Most; i++) data.up[i] = r.ReadByte(); break;
             case 'K': {
                 int n = r.ReadUInt16(), fall = 0; var l = new List<Parcel>(); for (int i = 0; i < n; i++) { int uid = r.ReadInt32(); var id = (U)r.ReadByte(); var at = R3(r); var p = boxes.Find(x => x.uid == uid); if (!p) { int s = 0; while (s < 200 && (World.ParcelAt(s) - at).sqrMagnitude > .01f) s++; p = World.MakeParcel(id, s); p.uid = uid; p.home = at; if (joined) p.wait = .15f + Mathf.Min(fall++, 6) * .25f; else p.Land(); } else if ((p.home - at).sqrMagnitude > .0001f) { p.home = at; p.Land(); } l.Add(p); }
                 foreach (var p in boxes) if (!l.Contains(p)) { p.gameObject.SetActive(false); Destroy(p.gameObject); } boxes.Clear(); boxes.AddRange(l); data.parcels.Clear(); foreach (var p in boxes) data.parcels.Add((int)p.id); Pending(); break; }
-            case 'M': FromMachines(r); break;
+            case 'M': FromMachines(r); break; case 'e': Elevador.alto = r.ReadBoolean(); break;
             case 'C': { int n = r.ReadUInt16(); for (int i = 0; i < n; i++) { int id = r.ReadUInt16(), k = r.ReadUInt16(); SetCable(cables[id], k, r); } break; }
-            case 'H': { int id = r.ReadByte(), n = r.ReadByte(); var m = id == myId ? null : mates.Find(x => x.id == id); var l = m ? m.held : held; bool mine = id == myId; if (!m && !mine) { for (int i = 0; i < n; i++) r.ReadUInt16(); break; } l.Clear(); for (int i = 0; i < n; i++) if (all[r.ReadUInt16()] is Plug p) { p.by = m; l.Add(p); } break; }
+            case 'H': { int id = r.ReadByte(), n = r.ReadByte(); var m = id == myId ? null : id >= 200 ? Carga(id) : mates.Find(x => x.id == id); var l = m ? m.held : held; bool mine = id == myId; if (!m && !mine) { for (int i = 0; i < n; i++) r.ReadUInt16(); break; } l.Clear(); for (int i = 0; i < n; i++) if (all[r.ReadUInt16()] is Plug p) { p.by = m; l.Add(p); } break; }
             case 'B': foreach (var v in cars) if (!r.ReadBoolean()) { var p = R3(r); float y = F1(r); if (player.ride != v && !Taken(v.kind)) { v.transform.SetPositionAndRotation(p, Quaternion.Euler(0, y, 0)); if (v.height != 0) { v.height = 0; if (v.lift) v.lift.localPosition = Vector3.zero; World.Scissor(v); } } } break;
             case 'Q': ReadTurno(r); break;
             case 'S': ReadTrick(r); break;
@@ -236,6 +239,7 @@ public partial class Game {
                 data.order = r.ReadBoolean() ? new Order { kind = r.ReadByte(), room = r.ReadByte(), need = r.ReadUInt16(), got = r.ReadUInt16(), who = r.ReadByte(), rack = r.ReadInt16(), t = r.ReadSingle() } : null; dayT = r.ReadSingle(); float et = r.ReadSingle(); if (ev != null) ev.t = et; if (joined && data.won && !won) winSoon = true; break; }
             case 'R': foreach (var k in racks) { int f = r.ReadByte(); k.broken = (f & 1) != 0; k.off = (f & 2) != 0; rackFull[k.index] = (f & 4) != 0; k.damage = f >> 3; k.temp = r.ReadByte() / 3f; } foreach (var s in sectors) { int f = r.ReadByte(); s.tripped = (f & 1) != 0; s.lampFixed = (f & 2) != 0; s.over = r.ReadByte(); } break;
             case 'W': { int n = r.ReadUInt16(); for (int i = 0; i < n; i++) { int k = r.ReadUInt16(); dirtNow[k] = r.ReadByte() / 250f; } break; }
+            case 'n': ReadNovos(r); break;
             case 'N': { int id = r.ReadUInt16(); cables[id].Rest(Nodes(r)); break; }
         }
     }
@@ -253,14 +257,14 @@ public partial class Game {
         int knots = k >> 1 & 3; bool tied = (k & 32) != 0, done = (k & 64) != 0; var end = new[] { k >> 8 & 7, k >> 11 & 7 }; if (knots == 0) { if (c.knots > 0) c.Untangle(); } else c.knots = knots; c.cat = k >> 3 & 3; if ((k & 1) != 0) c.Release(); if (c.tied && !tied) c.Untie();
         foreach (var p in c.plugs) {
             int e = end[p.end]; if (e != 1 && p.port) { var o = p.port; c.done = false; o.plug = null; p.port = null; p.at = -99; c.Seat(p.end); o.Show(); if (p.Other.port) p.Other.port.Show(); }
-            bool rode = p.riding; p.riding = e == 2; p.parked = e == 3; p.held = e == 4; if (e != 4) { held.Remove(p); foreach (var m in mates) m.held.Remove(p); } if (e == 2 || e == 3) { var at = R3(r); if (e == 3 || !rode) c.Pin(p.end, at); } if (e == 1 && !p.port) { Attach(p, p.target); if (joined) Spark(p.port); }
+            bool rode = p.riding; p.riding = e == 2; p.parked = e == 3; p.held = e == 4; if (e != 4) { held.Remove(p); foreach (var m in mates) m.held.Remove(p); foreach (var m in cargas.Values) if (m) m.held.Remove(p); } if (e == 2 || e == 3) { var at = R3(r); if (e == 3 || !rode) c.Pin(p.end, at); } if (e == 1 && !p.port) { Attach(p, p.target); if (joined) Spark(p.port); }
         }
         c.paid = (k & 128) != 0; if (done != c.done) { c.done = done; foreach (var p in c.plugs) if (p.port) p.port.Show(); if (done && joined) Pulse(c.plugs[0]); if (done && !tied && !joined) c.Stretch(); } if (tied && !c.tied) c.TieUp();
     }
     void FromPoses(BinaryReader r) {
-        int n = r.ReadByte(); for (int i = 0; i < n; i++) { int id = r.ReadByte(); var p = R3(r); float y = F1(r), pt = F1(r); int tl = r.ReadByte(), cr = r.ReadByte(), k = r.ReadByte(); float h = F1(r); bool wet = r.ReadBoolean(); byte em = r.ReadByte(); var m = id == myId ? null : mates.Find(x => x.id == id); if (!m) continue; m.Strike((tl & 16) != 0); m.tool = Mathf.Min(6, tl & 15); m.carry = Mathf.Min(3, cr); m.height = h; m.wet = wet; m.Dance(em); m.Pose(p, y, pt); m.Mount(k == 255 ? null : cars.Find(x => (int)x.kind == k)); }
+        int n = r.ReadByte(); for (int i = 0; i < n; i++) { int id = r.ReadByte(); var p = R3(r); float y = F1(r), pt = F1(r); int tl = r.ReadByte(), cr = r.ReadByte(), k = r.ReadByte(); float h = F1(r); bool wet = r.ReadBoolean(); byte em = r.ReadByte(); var m = id == myId ? null : mates.Find(x => x.id == id); if (!m) continue; m.Strike((tl & 16) != 0); m.tool = Mathf.Min(6, tl & 15); m.carry = Mathf.Min(3, cr); m.height = h; m.wet = wet; m.Dance(em); m.modo = k >= 245 && k < 255 ? k : 0; if (k >= 245) m.Desce(); m.Pose(p, y, pt); m.Mount(k >= 245 ? null : cars.Find(x => (int)x.kind == k)); }
         armAt = R3(r); sweepAt = R3(r); sweepYaw = F1(r); foreach (var h in hooks.Values) h.seen = false; n = r.ReadByte(); for (int i = 0; i < n; i++) { var p = all[r.ReadUInt16()] as Plug; var at = R3(r); bool rail = r.ReadBoolean(); if (!p) continue; if (!hooks.TryGetValue(p, out var h)) hooks[p] = h = new Hook { pos = at }; h.goal = at; h.seen = true; if (rail && !h.t) h.t = MakeHook(p.target.rack); else if (!rail && h.t) { Destroy(h.t.gameObject); h.t = null; } }
-        List<Plug> gone = null; foreach (var p in hooks) if (!p.Value.seen) (gone ??= new List<Plug>()).Add(p.Key); if (gone != null) foreach (var p in gone) { if (hooks[p].t) Destroy(hooks[p].t.gameObject); hooks.Remove(p); }
+        List<Plug> gone = null; foreach (var p in hooks) if (!p.Value.seen) (gone ??= new List<Plug>()).Add(p.Key); if (gone != null) foreach (var p in gone) { if (hooks[p].t) Destroy(hooks[p].t.gameObject); hooks.Remove(p); } ReadPosNovos(r);
     }
     static Transform MakeHook(Rack r) { var g = new GameObject("Gancho do teleférico").transform; g.SetParent(World.Root, false); World.Part(g, Geo.Box(new Vector3(.16f, .12f, .22f), .02f), Vector3.zero, World.Plain(new Color(.9f, .55f, .05f), .5f)); World.Part(g, Geo.Box(new Vector3(.05f, .03f, .02f), .006f), new Vector3(0, .02f, -.12f), World.Plain(Color.black, .5f, World.SecCol[r.sector] * 3)); return g; }
 }

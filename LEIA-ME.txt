@@ -1,4 +1,25 @@
-﻿FIO SOLTO - versão 0.26 (salas diferentes)
+﻿FIO SOLTO - versão 0.27 (bairro novo refeito)
+
+NOVO NA 0.27
+- O bairro novo (salas 9 a 16) foi reconstruído em volta da Praça do Nó, em dois andares: seis salas embaixo, duas em cima, passarela, duas escadas e elevador para máquinas.
+- As salas têm o mesmo número, nome, novidade e quantidade de cabos. Cabo que estava ligado continua ligado.
+- As máquinas que você tinha no bairro novo voltam para o inventário (tecla I), no mesmo nível.
+- A vendinha ganhou o balcão BAIRRO NOVO, com 12 melhorias de 3 níveis. Cada uma aparece quando a sala dela abre:
+  Estilingue: atira um maço de cabos para um amigo, ou uma bola de estopa em alguém. R troca a munição.
+  Tirolesa da antena: desce da passarela até a porta das salas, com os cabos na mão.
+  Gambiarra do beco: a sala com energia sobrando ajuda a que está sem.
+  Cardápio da Fominha: um lanche por vez para a turma toda, cada um com um efeito.
+  Kombi do frete: encha a caçamba de cabos e dirija. Os amigos vão na carroceria.
+  Paredão de som: o grave treme os montes e solta os nós por perto.
+  Estagiário: ensine a carregar, limpar ou prender cabos, e ele repete atrás de você.
+  Empilhadeira: leva várias máquinas de uma vez, e sobe com elas no elevador.
+  Choque no rack: U perto de um rack quebrado ou desligado liga ele na hora.
+  Horta gelada: plante, regue e colha hortelã. H perto de um rack esfria tudo em volta.
+  Olho voador: um drone que você pilota pela câmera e que busca pontas longe.
+  Carta do palpite: a turma vota (J, K ou L) num aperto que rende um prêmio enquanto durar.
+- Estilingue, drone, Kombi, Tirolesa e Paredão também acertam os amigos, com o mesmo efeito do encontrão (V): empurra e solta os cabos da mão. Depois de um golpe, a pessoa fica 3 segundos sem levar outro.
+- F desce ou larga qualquer uma dessas coisas.
+- Para jogar com amigos, todos precisam estar na versão 0.27.
 
 NOVO NA 0.26
 - Cada uma das 16 salas tem uma novidade só dela, com outra arrumação de racks e um desenho no chão da entrada. Um cartão explica quando a sala abre.

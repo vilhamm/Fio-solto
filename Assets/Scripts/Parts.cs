@@ -77,10 +77,10 @@ public class Rack : MonoBehaviour {
     public float Kw { get { int u = 0; float k = 0, half = Sector.Kw[sector] / 2; foreach (var p in ports) if (p.plug) { u++; k += half * Cable.CatKw[p.plug.cable.cat]; } return u == 0 ? 0 : k + .4f; } }
     public float Tied { get { int u = 0, t = 0; foreach (var p in ports) if (p.plug) { u++; if (p.plug.cable.tied) t++; } return u == 0 ? 0 : t / (float)u; } }
     /// Frio que chega no rack: o ambiente mais o vento dos ventiladores.
-    public float CoolingWith(float wind) { var g = Game.I; return (3 + Game.Wind * wind) * (1 + .4f * g.Lv(U.Serpentina)) * (1 + .12f * g.Lv(U.Cortina)); }
+    public float CoolingWith(float wind) { var g = Game.I; return (3 + (Game.SemVento ? 0 : Game.Wind * wind)) * (1 + .4f * g.Lv(U.Serpentina)) * (1 + .12f * g.Lv(U.Cortina)); }
     public float Cooling => CoolingWith(Game.I.air[index]);
     public float TargetWith(float wind, float motor) => broken || off || !Game.I.sectors[sector].On ? 20 : 20 + motor + 16 * Kw * (1 + .5f * dust.amount) * (1 - .2f * Tied) / CoolingWith(wind);
-    public float Target => TargetWith(Game.I.air[index], Game.I.heat[index]);
+    public float Target { get { float t = TargetWith(Game.I.air[index], Game.I.heat[index]); return t > 20 ? Mathf.Max(20, t + Game.I.Clima(index)) : t; } }
     public static float HotAt => 38 + 2 * Game.I.Lv(U.Exaustor); public static float OffAt => 55 + 3 * Game.I.Lv(U.Exaustor); public bool Hot => temp > HotAt;
     /// Nota 10: cheio, todo preso, frio e sem poeira.
     public bool Ten => Full && !broken && !off && !Hot && Tied > .99f && dust.amount < .3f;
@@ -112,10 +112,10 @@ public class Sector : MonoBehaviour {
     public float over, back; public static float Patience => 45 + 20 * Game.I.Lv(U.Disjuntor);
     public float Load { get { float k = 0; for (int i = 0; i < World.PerRoom; i++) k += Game.I.racks[index * World.PerRoom + i].Kw; return k; } }
     /// A sala tem 12 kW da rua. O resto vem dos geradores ligados no quadro dela.
-    public float Limit { get { float k = UnitKw[0] + 6 * Game.I.Lv(U.Solar); foreach (var m in Game.I.machines) if (m.room == index && !m.away) k += m.Kw; return k; } }
+    public float Limit { get { float k = UnitKw[0] + 6 * Game.I.Lv(U.Solar); foreach (var m in Game.I.machines) if (m.room == index && !m.away) k += m.Kw; return k + Game.I.gk[index]; } }
     public static readonly int[] UnitKw = { 12, 22, 36, 60 };
     public void Refresh() {
-        for (int i = 0; i < lights.Count; i++) { bool lit = On && (i == 0 || lampFixed); lights[i].enabled = lit; bulbs[i].sharedMaterial = World.Mat(new Color(.3f, .3f, .3f), .4f, lit ? World.LampGlow : Color.black); }
+        for (int i = 0; i < lights.Count; i++) { bool lit = On && (i == 0 || lampFixed && !Game.I.Fraca); lights[i].enabled = lit; bulbs[i].sharedMaterial = World.Mat(new Color(.3f, .3f, .3f), .4f, lit ? World.LampGlow : Color.black); }
         foreach (var l in fill) l.enabled = On; foreach (var t in tubes) t.sharedMaterial = World.Mat(new Color(.5f, .5f, .5f), .5f, On ? World.TubeGlow : Color.black); foreach (var t in strips) t.sharedMaterial = World.Mat(new Color(.03f, .03f, .03f), .6f, On ? World.SecCol[index] * 1.7f : Color.black);
         fan.SetFloat("_Spin", On ? 9 + index : 0); alarm.enabled = !On; alarmLens.sharedMaterial = World.Mat(new Color(.25f, .02f, .01f), .8f, On ? Color.black : new Color(3.2f, .25f, .1f));
         lever.localRotation = Quaternion.Euler(On ? -35 : 35, 0, 0);
@@ -144,9 +144,9 @@ public class Crate : Interactable {
     public override void Use() => Game.I.Collect(kind);
 }
 public class Computer : Interactable {
-    public bool console;
-    public override string Prompt => console ? "Ver a central de operações" : "Abrir a vendinha";
-    public override void Use() { Game.I.Open(console ? Screen2.Console : Screen2.Shop); }
+    public bool console, bairro;
+    public override string Prompt => console ? "Ver a central de operações" : bairro ? "Abrir a vendinha do bairro" : "Abrir a vendinha";
+    public override void Use() { if (bairro) Game.I.ShopBairro(); else Game.I.Open(console ? Screen2.Console : Screen2.Shop); }
 }
 /// Uma ponta viajando pelo trilho até a sala dela, onde cai solta no chão.
 public class Rider : MonoBehaviour {
@@ -156,7 +156,7 @@ public class Rider : MonoBehaviour {
     bool PairLate { get { var o = plug.cable.plugs[1 - plug.end]; return o.riding && all.Exists(r => r.plug == o && !r.above); } }
     void Start() { pos = path[0]; }
     void Update() {
-        if (Game.I.Frozen) return; if (wait > 0) { wait -= Time.deltaTime; return; }
+        if (Game.I.Frozen || Game.I.Folga) return; if (wait > 0) { wait -= Time.deltaTime; return; }
         float go = Up.Cable[Game.I.Lv(U.Teleferico)] * Time.deltaTime;
         while (go > 0 && i < path.Count - 1) { float d = Vector3.Distance(pos, path[i + 1]); if (d <= go) { pos = path[++i]; go -= d; if (i == path.Count - 2) { above = true; if (PairLate) { i--; break; } } } else { pos = Vector3.MoveTowards(pos, path[i + 1], go); go = 0; } }
         transform.position = pos; plug.cable.Pin(plug.end, pos + Vector3.down * .12f);
@@ -166,10 +166,10 @@ public class Rider : MonoBehaviour {
 public class Vehicle : Interactable {
     public U kind; public GameObject model; public Transform lift; public float height; Vector3 home; Quaternion homeRot;
     void Start() { home = transform.position; homeRot = transform.rotation; }
-    void Update() { model.SetActive(Game.I.Has(kind)); }
+    void Update() { if (model) model.SetActive(Game.I.Has(kind)); }
     public override bool Ready => Game.I.Has(kind) && !Game.I.player.ride && !Game.I.Taken(kind);
-    public override string Prompt => kind == U.Bike ? "Pedalar" : kind == U.Feira ? "Empurrar o carrinho" : "Subir no andaime"; public override float Hold => .2f;
-    public override void Use() { Game.I.player.Ride(this); }
+    public override string Prompt => kind == U.Bike ? "Pedalar" : kind == U.Feira ? "Empurrar o carrinho" : kind == U.Frete ? "Dirigir a kombi" : kind == U.Empilhadeira ? "Subir na empilhadeira" : "Subir no andaime"; public override float Hold => .2f;
+    public override void Use() { if (kind == U.Frete && Game.I.held.Count > 0) Game.I.Buzz("Ponha os cabos na caçamba primeiro: dirigir pede as duas mãos."); else if (kind == U.Frete && Game.I.player.modo != 0) return; else Game.I.player.Ride(this); }
     public void Home() { transform.SetPositionAndRotation(home, homeRot); }
 }
 public class Lamp : Interactable {

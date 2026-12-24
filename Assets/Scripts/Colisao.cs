@@ -11,10 +11,14 @@ public class Block {
         var m = Matrix4x4.Rotate(t.rotation); Vector3 e; e.x = Mathf.Abs(m.m00) * h.x + Mathf.Abs(m.m01) * h.y + Mathf.Abs(m.m02) * h.z; e.y = Mathf.Abs(m.m10) * h.x + Mathf.Abs(m.m11) * h.y + Mathf.Abs(m.m12) * h.z; e.z = Mathf.Abs(m.m20) * h.x + Mathf.Abs(m.m21) * h.y + Mathf.Abs(m.m22) * h.z; b = new Bounds(c, e * 2);
         float a = t.eulerAngles.y * Mathf.Deg2Rad; bool square = Mathf.Abs(Mathf.Sin(a * 2)) < .01f; if (t.up.y < .999f || square) h = e; else { turned = true; co = Mathf.Cos(a); si = Mathf.Sin(a); }
     }
+    public Block(Vector3 centro, Vector3 size, float yaw) {
+        c = centro; h = size / 2; float a = yaw * Mathf.Deg2Rad; turned = Mathf.Abs(Mathf.Sin(a * 2)) > .01f; co = Mathf.Cos(a); si = Mathf.Sin(a); float x = Mathf.Abs(co) * h.x + Mathf.Abs(si) * h.z, z = Mathf.Abs(si) * h.x + Mathf.Abs(co) * h.z; b = new Bounds(c, new Vector3(x, h.y, z) * 2); if (!turned) h = b.extents;
+    }
     Vector3 In(Vector3 p) { p.x -= c.x; p.y -= c.y; p.z -= c.z; if (turned) { float x = p.x * co - p.z * si; p.z = p.x * si + p.z * co; p.x = x; } return p; }
     Vector3 Dir(Vector3 v) { if (turned) { float x = v.x * co + v.z * si; v.z = -v.x * si + v.z * co; v.x = x; } return v; }
     public bool Has(Vector3 p, float slack) { p = In(p); return Mathf.Abs(p.x) < h.x - slack && Mathf.Abs(p.y) < h.y - slack && Mathf.Abs(p.z) < h.z - slack; }
-    bool Hangs => c.y - h.y > .15f;
+    /// Pendurada no ar: dá para o fio sair por baixo. Rack e parede do andar de cima estão no piso deles, não pendurados.
+    int hangs = -1; bool Hangs { get { if (hangs < 0) { float lo = c.y - h.y; hangs = lo > .15f && !(lo > 2 && Mathf.Abs(World.Chao(new Vector3(c.x, lo + .1f, c.z)) - lo) < .15f) ? 1 : 0; } return hangs == 1; } }
 
     /// Leva um ponto de "a" até "q" sem atravessar a caixa: encosta na face e escorrega por ela.
     public bool Sweep(Vector3 a, ref Vector3 q, float r, float ry) {
@@ -55,10 +59,10 @@ public static partial class World {
     public static readonly List<Block> hard = new List<Block>();
     /// Junta tudo que segura cabo: as paredes e racks já conhecidos e cada móvel com corpo.
     public static void Harden() {
-        hard.Clear(); Physics.SyncTransforms(); foreach (var s in solids) hard.Add(new Block(s));
+        hard.Clear(); Physics.SyncTransforms(); foreach (var s in solids) hard.Add(new Block(s)); hard.AddRange(tortos); hard.AddRange(degraus);
         foreach (var k in Root.GetComponentsInChildren<BoxCollider>()) {
-            if (k.isTrigger || k.GetComponentInParent<Vehicle>() || k.GetComponentInParent<Machine>()) continue; var n = new Block(k); if (n.b.max.y < .05f || n.b.size.magnitude < .12f) continue;
-            if (!solids.Exists(s => { s.Expand(.004f); return s.Contains(n.b.min) && s.Contains(n.b.max); })) hard.Add(n);
+            if (k.isTrigger || k.name == "Rampa" || k.GetComponentInParent<Vehicle>() || k.GetComponentInParent<Kombi>() || k.GetComponentInParent<Elevador>() || k.GetComponentInParent<Machine>()) continue; var n = new Block(k); if (n.b.max.y < .05f || n.b.size.magnitude < .12f) continue;
+            if (!solids.Exists(s => { s.Expand(.004f); return s.Contains(n.b.min) && s.Contains(n.b.max); }) && !tortos.Exists(q => (q.c - n.c).sqrMagnitude < .0001f && (q.h - n.h).sqrMagnitude < .0001f)) hard.Add(n);
         }
     }
     /// As caixas perto de uma região, com as máquinas que o jogador pôs.
@@ -68,6 +72,6 @@ public static partial class World {
     /// Prepara as caixas perto do corpo, uma vez por quadro.
     public static void Reach(Vector3 body) => Around(new Bounds(body, new Vector3(5, 5, 5)), hands);
     /// A mão recua quando encosta na parede: a ponta nunca passa para o outro lado.
-    public static Vector3 Hand(Vector3 body, Vector3 p) { var o = new Vector3(body.x, Mathf.Clamp(p.y, .3f, body.y + 1.7f), body.z); if (p.y < .06f) p.y = .06f; Slide(o, ref p, .15f, .05f, hands); return p; }
+    public static Vector3 Hand(Vector3 body, Vector3 p) { var o = new Vector3(body.x, Mathf.Clamp(p.y, Chao(body + Vector3.up * .3f) + .3f, body.y + 1.7f), body.z); float ch = Chao(p) + .06f; if (p.y < ch) p.y = ch; Slide(o, ref p, .15f, .05f, hands); return p; }
     public static bool Clear(Vector3 a, Vector3 b, List<Block> l) { foreach (var k in l) if (k.Cut(a, b, 0, out _, out _)) return false; return true; }
 }

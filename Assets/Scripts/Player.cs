@@ -20,25 +20,25 @@ public partial class Player : MonoBehaviour {
         for (int i = 0; i < 12; i++) { var l = Quaternion.Inverse(cam.transform.rotation) * (p - cam.transform.position); transform.Rotate(0, Mathf.Atan2(l.x, l.z) * Mathf.Rad2Deg, 0); pitch = Mathf.Clamp(pitch - Mathf.Atan2(l.y, l.z) * Mathf.Rad2Deg, -85, 85); View(true); } // o ponto fica no meio da tela
     }
     public void Teleport(Vector3 p) { cc.enabled = false; transform.position = p; cc.enabled = true; }
-    public void Ride(Vehicle v) { ride = v; v.height = 0; Game.I.Sound(500, .15f); Game.I.Say(v.kind == U.Andaime ? "Espaço sobe, Ctrl desce, F sai." : "F para largar."); if (v.kind != U.Feira) Teleport(new Vector3(v.transform.position.x, .05f, v.transform.position.z)); }
-    public void Leave() { if (!ride) return; if (ride.kind == U.Andaime) { ride.height = 0; ride.lift.localPosition = Vector3.zero; Teleport(transform.position + Vector3.down * Mathf.Max(0, transform.position.y - .05f) - transform.forward * 1.1f); } ride = null; Game.I.TrimHeld(); }
+    public void Ride(Vehicle v) { ride = v; v.height = 0; Game.I.Sound(500, .15f); Game.I.Say(v.kind == U.Andaime ? "Espaço sobe, Ctrl desce, F sai." : "F para largar."); if (v.kind == U.Frete) Volante(); else if (v.kind != U.Feira) Teleport(new Vector3(v.transform.position.x, .05f, v.transform.position.z)); }
+    public void Leave() { if (!ride) return; if (ride.kind == U.Frete) Desce(); if (ride.kind == U.Andaime) { ride.height = 0; ride.lift.localPosition = Vector3.zero; Teleport(transform.position + Vector3.down * Mathf.Max(0, transform.position.y - .05f) - transform.forward * 1.1f); } ride = null; Game.I.TrimHeld(); }
     public float Pitch => pitch; public float Reach => 2.6f + .75f * Game.I.Lv(U.Vara);
 
     void Update() {
         var g = Game.I;
         for (int i = 0; i < tools.Length; i++) if (tools[i]) tools[i].SetActive(i == g.tool && g.carry == 0 && !(ride && ride.kind == U.Feira));
-        var slide = Slide(Time.deltaTime); if (g.Paused) { if (!ride && slide != Vector3.zero) Walk(slide); target = null; Progress = 0; hold = 0; needRelease = true; jet.SetActive(false); View(false); return; }
+        var slide = Slide(Time.deltaTime); if (Pilota(slide)) return; if (g.Paused) { if (!ride && slide != Vector3.zero) Walk(slide); target = null; Progress = 0; hold = 0; needRelease = true; jet.SetActive(false); View(false); return; }
         if (Dancing && DanceStep(slide)) return;
         float s = g.sensitivity, dt = Time.deltaTime;
         transform.Rotate(0, Input.GetAxisRaw("Mouse X") * s, 0); pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * s, -85, 85);
-        float speed = (Input.GetKey(KeyCode.LeftShift) ? 5.4f : 3.6f) * (1 + .14f * g.Lv(U.Bota)) * (g.Coffee ? 1.35f : 1) * g.Beat * g.Stride; if (g.Lv(U.Bota) < 3 && g.Role != 3 && g.OnStain(transform.position)) speed *= .7f;
+        float speed = (Input.GetKey(KeyCode.LeftShift) && !g.SemCorrer ? 5.4f : 3.6f) * (1 + .14f * g.Lv(U.Bota)) * (g.Coffee ? 1.35f : 1) * g.Beat * g.Stride; if (g.Lv(U.Bota) < 3 && g.Role != 3 && g.OnStain(transform.position)) speed *= .7f;
         if (ride) speed = ride.kind == U.Bike ? Up.Pedal[g.Lv(U.Bike)] : ride.kind == U.Andaime ? (ride.height > .3f ? .8f : 2.2f) : speed * .9f;
         Vector3 m = Vector3.ClampMagnitude(transform.right * Input.GetAxisRaw("Horizontal") + transform.forward * Input.GetAxisRaw("Vertical"), 1) * speed;
         if (ride && ride.kind == U.Andaime) {
             float max = Up.Climb[g.Lv(U.Andaime)]; ride.height = Mathf.Clamp(ride.height + ((Input.GetKey(KeyCode.Space) ? 1 : 0) - (Input.GetKey(KeyCode.LeftControl) ? 1 : 0)) * dt * 1.2f, 0, max);
             Walk(m * dt); var q = transform.position; q.y = .35f + ride.height; Teleport(q); ride.transform.position = new Vector3(q.x, 0, q.z); ride.lift.localPosition = Vector3.up * ride.height; World.Scissor(ride);
         } else {
-            if (cc.isGrounded) { vy = -1; if (Input.GetKeyDown(KeyCode.Space) && !(ride && ride.kind == U.Feira)) vy = Mathf.Sqrt(2 * 14 * .75f * (1 + .08f * g.Lv(U.Bota))); } else vy -= 14 * dt;
+            if (cc.isGrounded) { vy = -1; if (Input.GetKeyDown(KeyCode.Space) && !(ride && (ride.kind == U.Feira || ride.kind == U.Empilhadeira))) vy = Mathf.Sqrt(2 * 14 * .75f * (1 + .08f * g.Lv(U.Bota))); } else vy -= 14 * dt;
             Walk((m + Vector3.up * vy) * dt + slide + Apart(dt));
             if (ride) { var fwd = ride.kind == U.Feira ? transform.forward * 1.05f : Vector3.zero; ride.transform.SetPositionAndRotation(new Vector3(transform.position.x, Mathf.Max(0, transform.position.y - .05f), transform.position.z) + fwd, transform.rotation); }
         }
@@ -61,7 +61,7 @@ public partial class Player : MonoBehaviour {
         if (!Input.GetKey(KeyCode.Q) && !Input.GetMouseButton(1)) shed = 0; else if (shed > 0 && (shed -= dt) <= 0) g.DropAll(); // segurar Q larga tudo
         if (g.carry > 0 && Input.GetKeyDown(KeyCode.X)) { g.StoreHand(); needRelease = true; }
         if (Input.GetKeyDown(KeyCode.F)) Leave();
-        if (Input.GetKeyDown(KeyCode.R)) { if (g.carry > 0) g.Spin(3); else if (g.tool == 4) g.Open(Screen2.Ima); else if (g.tool == 2) jetTurn = jetTurn == 0 ? 90 : 0; g.Sound(600, .05f); }
+        if (Input.GetKeyDown(KeyCode.R)) { if (g.carry > 0) g.Spin(3); else if (ride && ride.kind == U.Empilhadeira) { } else if (g.tool == 4) g.Open(Screen2.Ima); else if (g.tool == 2) jetTurn = jetTurn == 0 ? 90 : 0; g.Sound(600, .05f); }
         if (!ride) g.UseTool(eye, lmb, Input.GetMouseButtonDown(0));
         bool spray = g.tool == 2 && lmb && !ride && g.carry == 0; jet.SetActive(spray); if (spray) { float len = Up.JetLen[g.Lv(U.Jato)]; if (Physics.Raycast(eye.position, eye.forward, out var w, len, Mask, QueryTriggerInteraction.Ignore)) len = w.distance; jet.transform.localRotation = Quaternion.Euler(0, 0, jetTurn + Random.Range(-3f, 3f)); jet.transform.localScale = new Vector3(1, 1, len); }
     }
@@ -82,11 +82,14 @@ public partial class Player : MonoBehaviour {
         if (best != last) { hold = 0; last = best; } return best;
     }
 
+    /// O piso do elevador mexeu: o corpo vai junto.
+    public void Sobe(float dy) { cc.enabled = false; transform.position += Vector3.up * dy; cc.enabled = true; if (dy < 0) vy = -1; }
+
     // ---------- esbarrar nos outros ----------
     public const float Girth = .58f; Vector3 shove; float joltT = -9;
     float Jolt { get { float k = Time.time - joltT; return k > .6f ? 0 : Mathf.Sin(k * 16) * 5 * (1 - k / .6f); } }
     /// Leva um empurrão: v é o quanto anda, em metros. Quem está no andaime só balança.
-    public void Knock(Vector3 v) { StopDance(); v.y = 0; joltT = Time.time; hold = 0; needRelease = true; if (!(ride && ride.kind == U.Andaime)) shove = v; }
+    public void Knock(Vector3 v) { StopDance(); if (modo != 0) Sai(); v.y = 0; joltT = Time.time; hold = 0; needRelease = true; if (!(ride && ride.kind == U.Andaime)) shove = v; }
     Vector3 Slide(float dt) { if (shove == Vector3.zero) return shove; var d = shove * (1 - Mathf.Exp(-7 * dt)); shove -= d; if (shove.sqrMagnitude < 1e-4f) shove = Vector3.zero; return d; }
     /// Distância no chão até outra pessoa, ou falso se ela está bem acima ou abaixo.
     bool Beside(Mate m, out Vector3 o) { o = transform.position - m.transform.position; bool near = Mathf.Abs(o.y) < 1.6f; o.y = 0; if (o.sqrMagnitude < 1e-4f) o = (Game.I.MyId > m.id ? Vector3.right : Vector3.left) * .01f; return near; }
@@ -102,7 +105,7 @@ public partial class Player : MonoBehaviour {
     /// Os olhos ficam sempre na cabeça e é deles que saem a mira, as ferramentas e os cabos. A câmera ou fica junto deles ou vai para trás do ombro.
     public Transform eye; bool chosen; bool third => chosen || Dancing; float back; /* chosen: a tecla B */ public bool Chosen => chosen; public Mate me { get; private set; } public bool Third => third;
     public void SetThird(bool on) { chosen = on; back = 0; View(false); }
-    void OnDestroy() { if (me) Destroy(me.gameObject); }
+    void OnDestroy() { Limpa(); if (me) Destroy(me.gameObject); }
     public void View(bool snap) {
         if (hand.gameObject.activeSelf == third) hand.gameObject.SetActive(!third);
         if (!third) { if (me && me.gameObject.activeSelf) me.gameObject.SetActive(false); cam.transform.SetPositionAndRotation(eye.position, eye.rotation); return; }
@@ -141,11 +144,11 @@ public partial class Player : MonoBehaviour {
     void Body(bool show) {
         var g = Game.I; if (me && (me.nick != g.MyName || me.id != g.MyId)) { Destroy(me.gameObject); me = null; }
         if (!me) { me = Mate.Make(g.MyId, g.MyName, transform.position); me.name = "Meu boneco"; me.guide = eye; me.enabled = false; }
-        me.held = g.held; me.tool = g.tool; me.carry = g.carry; me.ride = ride; me.wet = jet.activeSelf && !g.Paused; me.Strike(g.Punch > 0); me.Dance(emRaw); me.Pose(transform.position, DrawYaw, DrawPitch); if (me.gameObject.activeSelf != show) me.gameObject.SetActive(show); me.Step();
+        me.held = g.held; me.tool = g.tool; me.carry = g.carry; me.ride = ride; me.modo = Carona; me.wet = jet.activeSelf && !g.Paused; me.Strike(g.Punch > 0); me.Dance(emRaw); me.Pose(transform.position, DrawYaw, DrawPitch); if (me.gameObject.activeSelf != show) me.gameObject.SetActive(show); me.Step();
     }
 
     void LateUpdate() {
-        var g = Game.I; bool cart = ride && ride.kind == U.Feira; bool low = third && this.me && this.me.look.small; Vector3 me = transform.position; if (g.held.Count > 0) World.Reach(me);
+        Gruda(); var g = Game.I; g.PrendeCargas(); bool cart = ride && ride.kind == U.Feira; bool low = third && this.me && this.me.look.small; Vector3 me = transform.position; if (g.held.Count > 0) World.Reach(me);
         for (int i = 0; i < g.held.Count; i++) g.held[i].cable.Pin(g.held[i].end, World.Hand(me, HandAt(i, g.held.Count, g.tool, transform, low ? this.me.eye : eye, cart ? ride.transform : null, third && this.me ? this.me.Far : third ? .55f : 1, low)));
     }
     /// Onde fica cada ponta carregada: na mão, no cinto, nas costas ou no carrinho.

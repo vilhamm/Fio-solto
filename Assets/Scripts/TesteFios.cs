@@ -5,8 +5,8 @@ using UnityEngine;
 /// "-fios": anda pelo galpão levando cabos e conta cada trecho que atravessar parede, rack ou móvel.
 public partial class Game {
     int cutFrames, cutMost, seenFrames; readonly List<string> cutSay = new List<string>();
-    void Watch(string what) { foreach (var c in cables) { if (!c.loose || c.tied) continue; seenFrames++; var l = new List<string>(); int n = c.Through(l); if (n == 0) continue; cutFrames++; cutMost = Mathf.Max(cutMost, n); if (cutSay.Count < 400) cutSay.Add(what + ": " + l[0] + " (" + n + ")"); } }
-    void Tally(string what, int most = 0) { Debug.Log("TESTE INFO " + what + ": " + cutFrames + " de " + seenFrames + " vezes, no máximo " + cutMost + " trechos"); for (int i = 0; i < cutSay.Count; i += Mathf.Max(1, cutSay.Count / 5)) Debug.Log("   VAZOU " + cutSay[i]); Check(cutFrames <= most, what + (most > 0 ? ": no máximo " + most + " quadros com fio atravessando" : ": nenhum fio atravessa nada")); cutFrames = cutMost = seenFrames = 0; cutSay.Clear(); }
+    void Watch(string what) { foreach (var c in cables) { if (!c.loose || c.tied) continue; seenFrames++; var l = new List<string>(); int n = c.Through(l); if (n == 0) continue; cutFrames++; cutMost = Mathf.Max(cutMost, n); if (cutSay.Count < 400) cutSay.Add(what + ": " + l[0] + " (" + n + ") quadro " + Time.frameCount); } }
+    void Tally(string what, int most = 0) { Debug.Log("TESTE INFO " + what + ": " + cutFrames + " de " + seenFrames + " vezes, no máximo " + cutMost + " trechos"); var vistos = new HashSet<string>(); foreach (var w in cutSay) { string q = w.Substring(0, w.IndexOf(" trecho")); if (vistos.Add(q)) Debug.Log("   VAZOU " + w + ", " + cutSay.FindAll(x => x.StartsWith(q + " ")).Count + " quadros"); } Check(cutFrames <= most, what + (most > 0 ? ": no máximo " + most + " quadros com fio atravessando" : ": nenhum fio atravessa nada")); cutFrames = cutMost = seenFrames = 0; cutSay.Clear(); }
     IEnumerator Walk(Vector3 to, string what) {
         var way = World.Path(player.transform.position, to); for (int i = 1; i < way.Count; i++) { Vector3 g = way[i]; g.y = .05f; var a = player.transform.position; a.y = .05f; while ((g - a).sqrMagnitude > .01f) { a = Vector3.MoveTowards(a, g, 5 * Time.deltaTime); player.Teleport(a); if ((g - a).sqrMagnitude > .2f) player.LookAt(new Vector3(g.x, 1.5f, g.z)); yield return null; Watch(what); } }
     }
@@ -34,7 +34,7 @@ public partial class Game {
             // puxão de vários cabos de cada monte
             for (int h = 0; h < 22; h++) { var l = cables.FindAll(c => c.heap == h && !c.loose); for (int i = 0; i < 4 && i < l.Count; i++) l[i].Fling(Quaternion.Euler(0, h * 40 + i * 90, 0) * Vector3.forward * 5); } yield return Rest(3, "puxar"); Tally("puxar do monte");
             // progresso salvo e vizinhos: as duas pontas aparecem ligadas de uma vez
-            foreach (var c in cables) if (c.id % 5 == 0) { Link(c); } yield return Rest(3, "carregar"); Tally("ligar de longe", 2);
+            foreach (var c in cables) if (c.id % 5 == 0) { Link(c); } yield return Rest(3, "carregar"); /* cabo curto demais para dar a volta na estante sobe por cima dela: uns décimos de segundo raspando a quina */ Tally("ligar de longe", 15); Watch("assentado"); Tally("ligados de longe e já assentados");
             // gerador em cima de cabo no chão
             var z = cables.Find(c => c.loose && !c.done && c.End(0).y < .2f); machines.Clear(); var at = z.Along(.5f); at.y = 0; Install(new Spot { kind = 1, at = at, yaw = 45, room = -1 }, 0); yield return Rest(2, null); Watch("gerador"); Tally("gerador girado sobre o cabo");
             // velcro

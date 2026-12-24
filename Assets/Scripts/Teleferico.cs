@@ -14,7 +14,7 @@ public partial class Game {
 
     // ---------- calor do motor ----------
     /// O motor esquenta com a carga; perto dele o rack sofre mais, a 13 metros já não sente.
-    public static float LiftHeat(Vector3 at, Rack r, float hot) { var c = r.transform.position; float d = new Vector2(c.x - at.x, c.z - at.z).magnitude; return hot * .9f * Mathf.Clamp01(1 - d / LiftReach); }
+    public static float LiftHeat(Vector3 at, Rack r, float hot) { var c = r.transform.position; if (Mathf.Abs(c.y - at.y) > 2) return 0; float d = new Vector2(c.x - at.x, c.z - at.z).magnitude; return hot * .9f * Mathf.Clamp01(1 - d / LiftReach); }
     void TickLift(float dt) {
         var m = Cableway; int n = OnLift; string key = m ? m.uid + "|" + m.transform.position + "|" + OpenRooms() : ""; if (key != meshKey || m && !mesh) { meshKey = key; if (mesh) Destroy(mesh); mesh = m ? World.Mesh(Segments(m.transform.position), Mouth(m.transform.position), sectors) : null; }
         if (!Guest) { float want = m ? Mathf.Min(LiftMax, .55f * n) : 0; liftHot = Mathf.MoveTowards(liftHot, want, dt * (want > liftHot ? 1.2f : .45f)); }
@@ -27,17 +27,17 @@ public partial class Game {
     // ---------- malha ----------
     static Vector3 Mouth(Vector3 at) => at + Vector3.up * 1.2f;
     /// Onde a ponta cai: o piso livre na entrada da sala.
-    public static Vector3 DropAt(int s) => World.RoomAt(s) + new Vector3(1.1f, 0, 2.9f);
-    static List<Vector3> Track(Vector3 at, int room) { var d = DropAt(room); d.y = World.RailY - .15f; return World.Rail(Mouth(at), d, d.y); }
+    public static Vector3 DropAt(int s) => World.GanchoAt(s);
+    static List<Vector3> Track(Vector3 at, int room) { var d = DropAt(room); d.y = World.TrackY(d); return World.Rail(Mouth(at), d); }
     /// Trechos de trilho, sem repetir os que várias salas dividem.
     List<(Vector3 a, Vector3 b)> Segments(Vector3 at) {
-        var map = new Dictionary<string, (Vector3 a, Vector3 b)>(); foreach (var s in sectors) { if (!s.open) continue; var l = Track(at, s.index); for (int i = 1; i < l.Count - 1; i++) { Vector3 a = l[i], b = l[i + 1]; if ((a - b).sqrMagnitude < .01f) continue; bool x = Mathf.Abs(a.x - b.x) > Mathf.Abs(a.z - b.z); if (x ? a.x > b.x : a.z > b.z) (a, b) = (b, a); string k = x ? "x" + a.z.ToString("0.0") : "z" + a.x.ToString("0.0"); if (map.TryGetValue(k, out var o)) map[k] = (Vector3.Min(o.a, a), Vector3.Max(o.b, b)); else map[k] = (a, b); } }
+        var map = new Dictionary<string, (Vector3 a, Vector3 b)>(); foreach (var s in sectors) { if (!s.open) continue; var l = Track(at, s.index); for (int i = 1; i < l.Count - 1; i++) { Vector3 a = l[i], b = l[i + 1]; if ((a - b).sqrMagnitude < .01f) continue; bool x = Mathf.Abs(a.x - b.x) > Mathf.Abs(a.z - b.z); if (x ? a.x > b.x : a.z > b.z) (a, b) = (b, a); string k = Mathf.Abs(a.y - b.y) > .1f ? "rampa" : (x ? "x" + a.z.ToString("0.0") : "z" + a.x.ToString("0.0")) + "|" + a.y.ToString("0"); if (map.TryGetValue(k, out var o)) map[k] = (Vector3.Min(o.a, a), Vector3.Max(o.b, b)); else map[k] = (a, b); } }
         return new List<(Vector3, Vector3)>(map.Values);
     }
     float MeshLength(Vector3 at) { float n = 0; foreach (var (a, b) in Segments(at)) n += Vector3.Distance(a, b); return n; }
     /// Prévia dos trilhos enquanto escolhe o lugar.
     void MeshGuide(Spot s) {
-        var c = s.ok ? new Color(.4f, 1.6f, .7f) : new Color(1.6f, .2f, .12f); var up = Mouth(s.at); Stripe(up, new Vector3(up.x, World.RailY - .15f, up.z), c); foreach (var (a, b) in Segments(s.at)) Stripe(a, b, c); foreach (var q in sectors) if (q.open) { var d = DropAt(q.index); Stripe(d + Vector3.up * .05f, new Vector3(d.x, World.RailY - .15f, d.z), c * .5f); }
+        var c = s.ok ? new Color(.4f, 1.6f, .7f) : new Color(1.6f, .2f, .12f); var up = Mouth(s.at); Stripe(up, new Vector3(up.x, World.TrackY(up), up.z), c); foreach (var (a, b) in Segments(s.at)) Stripe(a, b, c); foreach (var q in sectors) if (q.open) { var d = DropAt(q.index); Stripe(d + Vector3.up * .05f, new Vector3(d.x, World.TrackY(d), d.z), c * .5f); }
         foreach (var (r, a, b) in s.racks) Mark(Geo.Box(new Vector3(1.5f, .05f, .03f), .008f), r.transform.position + r.Out * .06f + Vector3.up * 2.2f, r.transform.rotation, new Vector3(Mathf.Clamp((b - a) / 14, .1f, 1), 1, 1), World.Guide(new Color(1.7f, .45f, .08f), false, 1));
     }
     void Stripe(Vector3 a, Vector3 b, Color c) { var d = b - a; if (used >= 200 || d.sqrMagnitude < .001f) return; Mark(Geo.Box(new Vector3(.07f, .07f, 1), .01f), (a + b) / 2, Quaternion.LookRotation(d), new Vector3(1, 1, d.magnitude), World.Guide(c * .7f, false, 1)); }
@@ -47,7 +47,7 @@ public partial class Game {
         int room = LiftRoom - Rider.all.Count, n = 0; if (room <= 0) { Buzz("O teleférico está cheio: " + LiftRoom + " de " + LiftRoom + ". Espere descer."); return; }
         while (held.Count > 0 && n < room) {
             var p = held[held.Count - 1]; held.Remove(p); p.held = false; p.riding = true; int s = p.cable.sector; var g = MakeHook(p.target.rack).gameObject; var rd = g.AddComponent<Rider>(); rd.plug = p; rd.wait = n * .4f; rd.path = Track(m.transform.position, s);
-            var d = DropAt(s) + new Vector3(Random.Range(-1.2f, 1.2f), .9f, Random.Range(-.9f, .9f)); rd.path[rd.path.Count - 1] = new Vector3(DropAt(s).x, 2.6f, DropAt(s).z); rd.path.Add(d); g.transform.position = rd.path[0]; n++;
+            var d = DropAt(s) + new Vector3(Random.Range(-1.2f, 1.2f), .9f, Random.Range(-.9f, .9f)); rd.path[rd.path.Count - 1] = DropAt(s) + Vector3.up * 2.6f; rd.path.Add(d); g.transform.position = rd.path[0]; n++;
         }
         Sound(240, .3f); Say(Pontas(n) + " subindo." + (Has(U.Zeca) ? " O Zeca liga cada uma." : " Elas caem no chão da sala certa.") + (held.Count > 0 ? " Não coube mais." : ""));
     }
@@ -76,10 +76,10 @@ public static partial class World {
     }
     /// Trilhos presos no teto, roldana e alvo no piso de cada sala. Tudo vira duas malhas só.
     public static GameObject Mesh(List<(Vector3 a, Vector3 b)> way, Vector3 mouth, List<Sector> rooms) {
-        fix = false; var g = new GameObject("Malha do teleférico"); g.transform.SetParent(Root, false); var G = g.transform; Material pm = Plain(new Color(.6f, .62f, .65f), .7f, null, .8f), ye = Plain(Yel, .55f); float y = RailY - .15f;
+        fix = false; var g = new GameObject("Malha do teleférico"); g.transform.SetParent(Root, false); var G = g.transform; Material pm = Plain(new Color(.6f, .62f, .65f), .7f, null, .8f), ye = Plain(Yel, .55f); float y = TrackY(mouth);
         Cyl(G, mouth, new Vector3(mouth.x, y, mouth.z), .02f, pm); void Hang(Vector3 p) => Cyl(G, p, new Vector3(p.x, HY, p.z), .014f, pm);
         foreach (var (a, b) in way) { var d = b - a; float L = d.magnitude; var side = Vector3.Cross(d / L, Vector3.up) * .07f; foreach (int s in new[] { -1, 1 }) { var t = Part(G, Geo.Box(new Vector3(.035f, .06f, 1), .004f), (a + b) / 2 + side * s, pm); t.localRotation = Quaternion.LookRotation(d); t.localScale = new Vector3(1, 1, L + .14f); } int n = Mathf.Max(1, Mathf.RoundToInt(L / 5)); for (int k = 0; k <= n; k++) { var p = Vector3.Lerp(a, b, k / (float)n); Hang(p); Part(G, Geo.Box(new Vector3(.2f, .03f, .2f), .004f), p + Vector3.up * .04f, ye); } }
-        foreach (var s in rooms) if (s.open) { var d = Game.DropAt(s.index); Cyl(G, new Vector3(d.x, y, d.z), new Vector3(d.x, 3.1f, d.z), .012f, pm); Part(G, Geo.Lathe(20, 0, -.05f, .2f, -.05f, .15f, 0, .2f, .05f, 0, .05f), new Vector3(d.x, y - .1f, d.z), ye); Part(G, Geo.Lathe(16, .1f, .3f, .34f, 0, .32f, 0, .08f, .29f), new Vector3(d.x, 2.85f, d.z), ye); Part(G, Geo.Lathe(28, 1.02f, 0, 1.02f, .012f, 1.14f, .012f, 1.14f, 0), new Vector3(d.x, .004f, d.z), ye, false); }
+        foreach (var s in rooms) if (s.open) { var d = Game.DropAt(s.index); y = TrackY(d); Cyl(G, new Vector3(d.x, y, d.z), new Vector3(d.x, d.y + 3.1f, d.z), .012f, pm); Part(G, Geo.Lathe(20, 0, -.05f, .2f, -.05f, .15f, 0, .2f, .05f, 0, .05f), new Vector3(d.x, y - .1f, d.z), ye); Part(G, Geo.Lathe(16, .1f, .3f, .34f, 0, .32f, 0, .08f, .29f), new Vector3(d.x, d.y + 2.85f, d.z), ye); Part(G, Geo.Lathe(28, 1.02f, 0, 1.02f, .012f, 1.14f, .012f, 1.14f, 0), new Vector3(d.x, d.y + .012f, d.z), ye, false); }
         foreach (var mat in new[] { pm, ye }) { var l = new List<CombineInstance>(); foreach (var f in g.GetComponentsInChildren<MeshFilter>()) if (f.transform.parent == G && f.GetComponent<Renderer>().sharedMaterial == mat) { l.Add(new CombineInstance { mesh = f.sharedMesh, transform = G.worldToLocalMatrix * f.transform.localToWorldMatrix }); Object.Destroy(f.gameObject); } var one = new UnityEngine.Mesh { name = "malha", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; one.CombineMeshes(l.ToArray()); var o = Part(new GameObject("Fundida").transform, one, Vector3.zero, mat); o.parent.SetParent(G, false); }
         return g;
     }

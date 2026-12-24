@@ -32,7 +32,7 @@ public partial class Game {
 
     void Hud() {
         tags.Clear(); Nicks(); if (spot != null) foreach (var (r, a, b) in spot.racks) HeatTag(r, a, b, true, 16, true); else if (thermal && Has(U.Oculos)) Thermal();
-        Goal(); FussCard(); Meter(); Notes(); if (carry == 0) { Belt(); Hand(); OrderCard(); } else MachineCard(); Helps(); if (!Paused) { Aimed(); LiftCard(); MagnetTag(); } TrickHud(); ChatUI();
+        Goal(); FussCard(); Meter(); Notes(); if (carry == 0) { Belt(); Hand(); OrderCard(); } else MachineCard(); Helps(); if (!Paused) { Aimed(); LiftCard(); MagnetTag(); } TrickHud(); NovosHud(); ChatUI();
     }
     /// Meta em placa de rua esmaltada; o progresso é um fio correndo até a tomada.
     void Goal() {

@@ -18,7 +18,7 @@ public static partial class World {
     /// O letreiro do lado que encosta nas costas de quem leva: some enquanto a caixa é carregada, senão aparece através do corpo.
     public static GameObject urgentInner;
     /// Lugar livre mais perto deste ponto, no chão.
-    public static Vector3 Clearing(Vector3 p) { p.y = 0; var q = Mid(Free(At(p))); q.y = 0; return q; }
+    public static Vector3 Clearing(Vector3 p) { var q = Mid(Free(At(p))); q.y -= .06f; return q; }
     static void MakeUrgent() {
         urgent = Trigger<Urgente>(Root, Vector3.zero, new Vector3(.8f, .7f, .7f)); urgent.name = "Encomenda urgente"; urgent.GetComponent<BoxCollider>().center = Vector3.up * .26f; var t = urgent.transform; Part(t, Geo.Box(new Vector3(.62f, .46f, .46f), .02f), Vector3.up * .24f, Plain(new Color(.72f, .1f, .06f), .35f)); foreach (int k in new[] { -1, 1 }) Part(t, Geo.Box(new Vector3(.07f, .475f, .475f), .006f), new Vector3(k * .17f, .24f, 0), Plain(new Color(.95f, .9f, .8f), .3f));
         foreach (int k in new[] { 0, 180 }) { var q = Quaternion.Euler(0, k, 0); var w = Text("URGENTE", t, q * new Vector3(0, .26f, -.243f), q, .1f, Color.white); if (k == 0) urgentInner = w.gameObject; } urgent.gameObject.SetActive(false);
@@ -37,7 +37,7 @@ public partial class Game {
     Worker[] crew = Fresh(); readonly Dictionary<string, Worker> left0 = new Dictionary<string, Worker>(); readonly List<string> dayLines = new List<string>(); Fuss ev; float evIn = 240, dayT = DayLen, cardT, wayT; int lastFuss; bool funcInTest; List<Vector3> fussWay;
     static Worker[] Fresh() { var l = new Worker[Most + 1]; for (int i = 0; i < l.Length; i++) l[i] = new Worker(); return l; }
     string Role9(int id) => crew[id].role > 0 ? RoleName[crew[id].role].ToLower() : "";
-    int Me => who ? who.id : myId; public int Role => crew[Me].role;
+    int Me => who ? who.id < 200 ? who.id : 0 : myId; public int Role => crew[Me].role;
     void ResetFuncoes() { crew = Fresh(); left0.Clear(); dayLines.Clear(); ev = null; evIn = 240; dayT = DayLen; cardT = 0; lastFuss = 0; fussWay = null; if (!test && !Guest) crew[myId].role = Mathf.Clamp(PlayerPrefs.GetInt("funcao", 0), 0, 4); }
 
     // ---------- funções ----------
@@ -45,8 +45,8 @@ public partial class Game {
     double Team { get { int k = 1 << crew[myId].role, n = 0; foreach (var m in mates) k |= 1 << crew[m.id].role; for (int i = 1; i < 5; i++) if ((k & 1 << i) != 0) n++; return .05 * Mathf.Max(0, n - 1); } }
     bool Bearing => ev != null && ev.kind == 4 && ev.holder == Me;
     /// Passo de quem joga aqui, já com o peso que leva.
-    public float Stride { get { float f = CarryFactor; if (Role == 4) f = Mathf.Lerp(f, 1, .5f) * 1.12f; else if (Role == 2 && carry > 0) f = 1; return Bearing && Role != 4 ? f * .85f : f; } }
-    public float Handy(Interactable t) => Role == 3 && t is Dust || Role == 2 && (t is Breaker || t is Lamp || t is Crate || t is Machine) || Role == 4 && (t is Parcel || t is Urgente) ? 2 : Role == 1 && (t is Plug || t is Port) ? 1.3f : 1;
+    public float Stride { get { float f = CarryFactor; if (Role == 4) f = Mathf.Lerp(f, 1, .5f) * 1.12f; else if (Role == 2 && carry > 0) f = 1; f *= Pressa; return Bearing && Role != 4 ? f * .85f : f; } }
+    public float Handy(Interactable t) => Agil * Jeito(t); float Jeito(Interactable t) => Role == 3 && t is Dust || Role == 2 && (t is Breaker || t is Lamp || t is Crate || t is Machine) || Role == 4 && (t is Parcel || t is Urgente) ? 2 : Role == 1 && (t is Plug || t is Port) ? 1.3f : 1;
     void PickRole(int k) {
         if (k < 1 || k > 4 || k == Role) return; if (Guest) { Ask('d', w => w.Write((byte)k)); return; } var me = crew[Me]; float now = Time.realtimeSinceStartup;
         if (me.role > 0 && now < me.free) { Buzz("Você acabou de trocar de função. Espere " + Mathf.CeilToInt(me.free - now) + " s."); return; }
@@ -67,7 +67,7 @@ public partial class Game {
     }
 
     // ---------- emergências ----------
-    static Vector3 Gate(int room) => World.RoomAt(room / 8 * 8) - World.RoomAt(0); Vector3 Depot(int room) => World.Clearing(Gate(room) + new Vector3(7.6f, 0, -16.4f)); Vector3 Goal4(int room) => World.Clearing(World.RoomAt(room));
+    Vector3 Depot(int room) => World.Clearing(room < 8 ? new Vector3(7.6f, 0, -16.4f) : World.PW(21.2f, 3.6f)); Vector3 Goal4(int room) => World.Clearing(World.Limiar(room, 0));
     bool FussOk(int i) => ev.kind == 1 ? dust[ev.at[i]].amount <= .15f : ev.kind == 2 ? !sectors[ev.at[i]].tripped : ev.kind != 3 || !racks[ev.at[i]].broken;
     Vector3 FussAt(int i) => ev.kind == 1 ? dust[ev.at[i]].transform.position : ev.kind == 2 ? PanelAt(ev.at[i]) : racks[ev.at[i]].transform.position + racks[ev.at[i]].Out * .6f;
     int FussGot { get { int n = 0; for (int i = 0; i < ev.at.Count; i++) if (FussOk(i)) n++; return n; } }
@@ -76,7 +76,7 @@ public partial class Game {
     Fuss MakeFuss(int kind) {
         var f = new Fuss { kind = kind }; var on = sectors.FindAll(s => s.open); if (on.Count == 0) return null; Mix(on); f.room = on[0].index;
         if (kind == 1) {
-            foreach (var s in on) { f.at.Clear(); var c = World.RoomAt(s.index); for (int i = 0; i < dust.Count; i++) if (!dust[i].rack && Mathf.Abs(dust[i].transform.position.x - c.x) < 6.3f && Mathf.Abs(dust[i].transform.position.z - c.z) < 6.3f) f.at.Add(i); if (f.at.Count > 0) { f.room = s.index; break; } } if (f.at.Count == 0) return null;
+            foreach (var s in on) { f.at.Clear(); var c = World.RoomAt(s.index); for (int i = 0; i < dust.Count; i++) if (!dust[i].rack && (s.index < 8 ? Mathf.Abs(dust[i].transform.position.x - c.x) < 6.3f && Mathf.Abs(dust[i].transform.position.z - c.z) < 6.3f : World.Inside(s.index, dust[i].transform.position))) f.at.Add(i); if (f.at.Count > 0) { f.room = s.index; break; } } if (f.at.Count == 0) return null;
             var l = racks.FindAll(r => r.sector == f.room); Mix(l); for (int i = 0; i < 3 && i < l.Count; i++) f.at.Add(dust.IndexOf(l[i].dust)); f.t = 30 + 12 * f.at.Count + Far4(f.room);
         } else if (kind == 2) {
             var l = on.FindAll(s => !s.tripped && s.Load > 0 && s.Load <= s.Limit); if (l.Count < 2) return null; f.room = l[0].index; l.RemoveAll(s => s.index / 8 != f.room / 8); if (l.Count < 2) return null; for (int i = 0; i < 3 && i < l.Count; i++) f.at.Add(l[i].index); f.t = 20 + 20 * f.at.Count + Far4(f.room);
@@ -106,14 +106,14 @@ public partial class Game {
         if (Guest) { dayT = Mathf.Max(0, dayT - dt); if (ev != null) ev.t = Mathf.Max(0, ev.t - dt); return; } if (test && !funcInTest) return;
         if ((dayT -= dt) <= 0) CloseDay(); if (ev == null) { if ((evIn -= dt) <= 0) { if (Linked < FussFrom) evIn = 15; else StartFuss(); } return; }
         float t0 = ev.t; ev.t -= dt; if (ev.t < 10 && Mathf.CeilToInt(t0) != Mathf.CeilToInt(ev.t)) Everyone(() => Sound(880, .07f, .2f));
-        if (ev.kind == 4) { if (ev.holder > 0) { var d = Where(ev.holder) - Goal4(ev.room); d.y = 0; if (d.sqrMagnitude < 5) { FussDone(); return; } } } else if (FussGot == ev.at.Count) { FussDone(); return; } if (ev.t <= 0) FussLate();
+        if (ev.kind == 4) { if (ev.holder > 0) { var d = Where(ev.holder) - Goal4(ev.room); if (Mathf.Abs(d.y) < 1.5f) d.y = 0; if (d.sqrMagnitude < 5) { FussDone(); return; } } } else if (FussGot == ev.at.Count) { FussDone(); return; } if (ev.t <= 0) FussLate();
     }
     /// Caixa nas costas de quem leva, colunas de luz no que falta e setas até a mais perto.
     void FussGuides() {
         cardT -= Time.deltaTime;
         var u = World.urgent; bool on = ev != null && ev.kind == 4; if (u.gameObject.activeSelf != on) u.gameObject.SetActive(on); if (on && World.urgentInner.activeSelf != (ev.holder == 0)) World.urgentInner.SetActive(ev.holder == 0); if (ev == null) return; var me = player.transform.position; bool mine = false;
         if (on) { var m = ev.holder == 0 || ev.holder == myId ? null : mates.Find(x => x.id == ev.holder); mine = ev.holder == myId; u.GetComponent<BoxCollider>().enabled = ev.holder == 0; u.transform.localScale = Vector3.one * (ev.holder == 0 ? 1 : .72f); if (ev.holder == 0) u.transform.SetPositionAndRotation(ev.pos, Quaternion.identity); else { var b = m ? m.transform : player.transform; float h = m && m.look.small || !m && player.me && player.me.look.small ? .4f : 1; u.transform.SetPositionAndRotation(b.position - b.forward * .36f + Vector3.up * h, b.rotation * Quaternion.Euler(0, 180, 0)); } }
-        var red = World.Glow(new Color(2.6f, .5f, .15f)); var beam = World.Glow(new Color(.32f, .06f, .015f)); Vector3 best = me; float bd = 1e9f; void Pin(Vector3 p) { float d = (p - me).sqrMagnitude; if (d < bd) { bd = d; best = p; } p.y = 0; Mark(Geo.Lathe(16, .3f, 0, .3f, 1), p, Quaternion.identity, new Vector3(.8f, 8, .8f), beam); var to = p - me; to.y = 0; if (to.sqrMagnitude > .01f) Mark(Arrow, p + Vector3.up * (ev.kind == 3 ? 3.2f : ev.kind == 1 ? 1.3f : 2.3f) + Vector3.up * (.1f * Mathf.Sin(Time.time * 5)), Quaternion.LookRotation(to) * Quaternion.Euler(90, 0, 0), Vector3.one * .8f, red); }
+        var red = World.Glow(new Color(2.6f, .5f, .15f)); var beam = World.Glow(new Color(.32f, .06f, .015f)); Vector3 best = me; float bd = 1e9f; void Pin(Vector3 p) { float d = (p - me).sqrMagnitude; if (d < bd) { bd = d; best = p; } p.y = World.Chao(p); Mark(Geo.Lathe(16, .3f, 0, .3f, 1), p, Quaternion.identity, new Vector3(.8f, 8, .8f), beam); var to = p - me; to.y = 0; if (to.sqrMagnitude > .01f) Mark(Arrow, p + Vector3.up * (ev.kind == 3 ? 3.2f : ev.kind == 1 ? 1.3f : 2.3f) + Vector3.up * (.1f * Mathf.Sin(Time.time * 5)), Quaternion.LookRotation(to) * Quaternion.Euler(90, 0, 0), Vector3.one * .8f, red); }
         if (on) { if (ev.holder == 0) Pin(ev.pos); else if (mine) Pin(Goal4(ev.room)); } else for (int i = 0; i < ev.at.Count; i++) if (!FussOk(i)) Pin(FussAt(i)); if (bd > 1e8f || bd < 4 || held.Count > 0 && !mine) { fussWay = null; return; }
         if (fussWay == null || Time.time > wayT) { wayT = Time.time + .3f; fussWay = World.Path(me, best); } float off = Time.time * 1.4f % 1.1f; for (int k = 0; k < fussWay.Count - 1; k++) { var d = fussWay[k + 1] - fussWay[k]; float L = d.magnitude; if (L < .4f) continue; var rot = Quaternion.LookRotation(d / L); for (float q = off + .6f; q < L; q += 1.1f) if (used < 120) Mark(Arrow, fussWay[k] + d / L * q, rot, Vector3.one * .42f, red); }
     }

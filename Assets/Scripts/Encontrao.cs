@@ -17,10 +17,8 @@ public partial class Game {
     }
     bool Blow(Mate a) {
         var from = a ? a.goal : player.transform.position; float yaw = a ? a.yaw : player.transform.eulerAngles.y; bool any = false;
-        if (a && Reaches(from, yaw, player.transform.position)) { bool full = held.Count > 0; Spill(); Bumped(Push(from, player.transform.position, yaw), a.nick, full); Told(a, MyName, full); any = true; }
-        foreach (var m in mates) if (m != a && Reaches(from, yaw, m.goal)) {
-            bool full = m.held.Count > 0; As(m, Spill); var v = Push(from, m.goal, yaw); string by = a ? a.nick : MyName; m.link.Send(Pack('V', w => { W3(w, v); w.Write(by); w.Write(full); })); Told(a, m.nick, full); any = true;
-        }
+        int eu = a ? a.id : MyId;
+        foreach (int id in Todos()) if (id != eu && Reaches(from, yaw, Onde(id))) any |= Acerta(id, Push(from, Onde(id), yaw), eu);
         return any;
     }
     static Vector3 Push(Vector3 from, Vector3 to, float yaw) { var d = to - from; d.y = 0; return (d.magnitude > .1f ? d.normalized : Quaternion.Euler(0, yaw, 0) * Vector3.forward) * BlowPush; }

@@ -39,10 +39,10 @@ public class Parcel : Interactable {
 public partial class Game {
     public const float Wind = 7.5f, BestAir = 3.25f; const float Cord = 16;
     public readonly List<Machine> machines = new List<Machine>(); public readonly float[] air = new float[World.Rooms * World.PerRoom], heat = new float[World.Rooms * World.PerRoom];
-    public Machine moving; public Spot spot; int turn; GameObject ghost; int ghostKey; readonly List<Parcel> boxes = new List<Parcel>(); readonly int[] pend = new int[64];
+    public Machine moving; public Spot spot; int turn; GameObject ghost; int ghostKey; readonly List<Parcel> boxes = new List<Parcel>(); readonly int[] pend = new int[Up.Most];
     public static string N1(float v) => v.ToString(v >= 99.5f || Mathf.Abs(v - Mathf.Round(v)) < .05f ? "0" : "0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ','); public static string Pct(float v) => Mathf.RoundToInt(v * 100) + "%";
     public static Vector3 SizeOf(int kind, bool top) => kind == 3 ? new Vector3(1.24f, 1.3f, .84f) : kind == 1 ? new Vector3(1.04f, .86f, .64f) : top ? new Vector3(.7f, .7f, .36f) : new Vector3(.7f, 1.14f, .56f);
-    static Vector3 PanelAt(int s) => World.RoomAt(s) + new Vector3(5.3f, 0, 2.7f);
+    static Vector3 PanelAt(int s) => World.PanelAt(s);
 
     // ---------- vento e cabo de força ----------
     readonly float[] pull = new float[World.Rooms * World.PerRoom], ang = new float[World.Rooms * World.PerRoom];
@@ -50,13 +50,13 @@ public partial class Game {
     /// Quanto do vento chega em cada rack sem contar a direção: cai com a distância e quase some atrás de parede.
     void Reach(Vector3 at, bool top) {
         var eye = at + Vector3.up * (top ? .36f : .8f); for (int i = 0; i < racks.Count; i++) {
-            pull[i] = 0; var r = racks[i]; var to = r.transform.position + r.Out * .75f; to.y = eye.y; var d = to - eye; float len = d.magnitude; if (len > 14) continue; ang[i] = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            float w = Mathf.Exp(-len / 5) * (top ? .8f : 1); if (len > .05f) { var ray = new Ray(eye, d / len); foreach (var b in World.solids) if (b.IntersectRay(ray, out float hit) && hit < len - .02f) { w *= .13f; break; } } pull[i] = w;
+            pull[i] = 0; var r = racks[i]; var to = r.transform.position + r.Out * .75f; to.y = eye.y; var d = to - eye; float len = d.magnitude; if (len > 14 || Mathf.Abs(r.transform.position.y - at.y) > 3) continue; ang[i] = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            float w = Mathf.Exp(-len / 5) * (top ? .8f : 1); if (len > .05f && World.Tapa(eye, to, d / len, len)) w *= .13f; pull[i] = w;
         }
     }
     float Blow(float yaw, float[] into) { float sum = 0; for (int i = 0; i < pull.Length; i++) { float s = pull[i] > 0 ? pull[i] * Cone(Mathf.DeltaAngle(yaw, ang[i])) : 0; if (s < .05f) s = 0; sum += s; if (into != null) into[i] = s; } return sum; }
     public int Gens(int s, Machine but = null) { int n = 0; foreach (var m in machines) if (m.kind == 1 && m.room == s && m != but && !m.away) n++; return n; }
-    static float HeatOf(Vector3 at, Rack r) { var c = r.transform.position - r.Out * .45f; float d = new Vector2(c.x - at.x, c.z - at.z).magnitude; return 8 * Mathf.Clamp01((2.6f - d) / 1.8f); }
+    static float HeatOf(Vector3 at, Rack r) { if (Mathf.Abs(r.transform.position.y - at.y) > 2) return 0; var c = r.transform.position - r.Out * .45f; float d = new Vector2(c.x - at.x, c.z - at.z).magnitude; return 8 * Mathf.Clamp01((2.6f - d) / 1.8f); }
 
     /// Mede um lugar: vale ou não vale, eficiência, racks e dica do que melhora.
     public Spot Try(int kind, int lv, Vector3 at, float yaw, bool top) {
@@ -81,8 +81,9 @@ public partial class Game {
         return s;
     }
     bool Free(Spot s) {
-        var size = SizeOf(s.kind, s.top); var rot = Quaternion.Euler(0, s.yaw, 0); if (s.kind != 2 && s.at.y > .1f) { s.why = s.kind == 3 ? "O teleférico só fica no chão." : "Gerador só fica no chão."; return false; } if (s.at.y > 2.7f) { s.why = "Alto demais."; return false; }
-        foreach (var h in World.piles) if (!h.single && h.k > .08f && new Vector2(s.at.x - h.at.x, s.at.z - h.at.z).magnitude < h.R + .3f) { s.why = "Em cima do monte de cabos não dá."; return false; }
+        var size = SizeOf(s.kind, s.top); var rot = Quaternion.Euler(0, s.yaw, 0); float piso = World.Chao(s.at + Vector3.up * .2f); if (World.Novo8(s.at)) { if (World.Lift(s.at) >= 0) { s.why = "No elevador não dá."; return false; } if (piso > .02f && piso < World.Alto - .02f) { s.why = "Na escada não dá."; return false; } if (s.kind == 3 && World.TemLaje(s.at)) { s.why = "O teleférico precisa de céu livre até o trilho."; return false; } }
+        if (s.kind != 2 && s.at.y > piso + .1f || s.kind == 3 && piso > 1) { s.why = s.kind == 3 ? "O teleférico só fica no chão." : "Gerador só fica no chão."; return false; } if (s.at.y > piso + 2.7f) { s.why = "Alto demais."; return false; }
+        foreach (var h in World.piles) if (!h.single && h.k > .08f && Mathf.Abs(h.at.y - s.at.y) < 2 && new Vector2(s.at.x - h.at.x, s.at.z - h.at.z).magnitude < h.R + .3f) { s.why = "Em cima do monte de cabos não dá."; return false; }
         if (World.InDelivery(s.at, .3f)) { s.why = "Aqui é a área de entrega. Leve para uma sala."; return false; }
         if (!s.top) foreach (var r in racks) { if ((r.transform.position - s.at).sqrMagnitude > 9) continue; var l = r.transform.InverseTransformPoint(s.at); if (Mathf.Abs(l.x) < 1.05f && l.z < .1f && l.z > -.85f) { s.why = "Assim tapa as portas do rack " + r.Letter + "."; return false; } }
         if (Physics.CheckBox(s.at + Vector3.up * (size.y / 2 + .05f), new Vector3(size.x / 2 - .02f, size.y / 2 - .03f, size.z / 2 - .02f), rot, Player.Mask, QueryTriggerInteraction.Ignore)) { s.why = "Não cabe aqui: tem coisa no caminho."; return false; } return true;
@@ -103,7 +104,7 @@ public partial class Game {
     public void Aim(Transform cam) {
         if (carry == 0) { if (spot != null) HideGhost(); return; }
         float len = 6.5f; bool top = false; Vector3 at; var body = player.transform.position; if (Physics.Raycast(cam.position, cam.forward, out var h, len, Player.Mask, QueryTriggerInteraction.Ignore)) {
-            var over = RackOver(h.point - h.normal * .06f); if (over && h.point.y > 1.7f && carry == 2) { top = true; var l = over.transform.InverseTransformPoint(h.point); at = over.transform.TransformPoint(new Vector3(Mathf.Clamp(l.x, -.42f, .42f), 2.5f, .3f)); }
+            var over = RackOver(h.point - h.normal * .06f); if (over && h.point.y > over.transform.position.y + 1.7f && carry == 2) { top = true; var l = over.transform.InverseTransformPoint(h.point); at = over.transform.TransformPoint(new Vector3(Mathf.Clamp(l.x, -.42f, .42f), 2.5f, .3f)); }
             else { at = h.normal.y > .7f ? h.point : h.point + new Vector3(h.normal.x, 0, h.normal.z) * .52f; if (h.normal.y <= .7f) at = Under(at); }
         } else at = Under(cam.position + cam.forward * len);
         if (!top) { var d = at - body; d.y = 0; if (d.magnitude < 1.1f) { var f = player.transform.forward; at = Under(body + f * 1.1f + Vector3.up); } }
@@ -127,8 +128,9 @@ public partial class Game {
     }
     /// Escolhe sozinho um lugar bom na sala. Serve para progressos antigos.
     public Machine AutoPlace(int kind, int room, int lv = 0) {
-        var a = World.RoomAt(room); Spot best = null; void Test(float x, float z, float yaw, bool top) { var p = a + new Vector3(x, top ? 2.5f : 0, z); var s = Try(kind, lv, p, yaw, top); if (!s.ok || kind == 1 && s.room != room) return; float busy = 0; if (kind == 2) for (int i = 0; i < air.Length; i++) busy += Mathf.Min(s.share[i], air[i]) * .35f; float v = kind == 1 ? s.eff - s.hot * .1f : s.eff - busy / BestAir; if (best == null || v > (kind == 1 ? best.eff - best.hot * .1f : best.limA)) { best = s; if (kind == 2) best.limA = v; } }
-        if (kind == 1) foreach (var q in new[] { new Vector2(5.95f, .95f), new Vector2(5.95f, 4.35f), new Vector2(5.95f, 5.6f), new Vector2(4.6f, .75f), new Vector2(3.4f, .75f) }) Test(q.x, q.y, 90, false);
+        var a = World.RoomAt(room); a.y = World.Novo(room) ? World.Piso(room) : 0; Spot best = null; void Test(float x, float z, float yaw, bool top) => Test2(a + new Vector3(x, top ? 2.5f : 0, z), yaw, top); void Test2(Vector3 p, float yaw, bool top) { var s = Try(kind, lv, p, yaw, top); if (!s.ok || kind == 1 && s.room != room) return; float busy = 0; if (kind == 2) for (int i = 0; i < air.Length; i++) busy += Mathf.Min(s.share[i], air[i]) * .35f; if (kind == 2 && World.Novo(room)) { busy = -s.eff * .3f * BestAir; for (int i = 0; i < air.Length; i++) busy -= Mathf.Min(s.share[i], Mathf.Max(0, .5f - air[i])); } float v = kind == 1 ? s.eff - s.hot * .1f : kind == 2 && World.Novo(room) ? -busy : s.eff - busy / BestAir; if (best == null || v > (kind == 1 ? best.eff - best.hot * .1f : best.limA)) { best = s; if (kind == 2) best.limA = v; } }
+        if (World.Novo(room)) { if (kind == 1) { var q = PanelAt(room); for (int i = 0; i < 48; i++) { var p = q + Quaternion.Euler(0, i * 30, 0) * Vector3.forward * (.8f + i / 12 * .8f); if (World.Inside(room, p)) Test2(p, 90, false); } } else { foreach (var (x, z, yaw) in World.FanSpots(room)) Test(x, z, yaw, false); if (best == null || room != 12) for (int i = 0; i < World.PerRoom; i++) { var r = racks[room * World.PerRoom + i].transform; Test2(r.TransformPoint(0, 2.5f, .3f), r.eulerAngles.y + 180, true); } } }
+        else if (kind == 1) foreach (var q in new[] { new Vector2(5.95f, .95f), new Vector2(5.95f, 4.35f), new Vector2(5.95f, 5.6f), new Vector2(4.6f, .75f), new Vector2(3.4f, .75f) }) Test(q.x, q.y, 90, false);
         else { foreach (var (x, z, yaw) in World.FanSpots(room)) Test(x, z, yaw, false); for (int i = 0; i < World.PerRoom; i++) { var at = World.RackAt(room, i, out float yw); Test(at.x + (yw < 0 ? -.3f : .3f), at.z, yw + 180, true); } }
         return best == null ? null : Install(best, lv);
     }
@@ -138,13 +140,13 @@ public partial class Game {
     }
     void LoadMachines() {
         if (data.fmt < 2) data.won = false; // jogo zerado no galpão velho continua no bairro novo
-        int moved = 0, kept = 0; if (data.fmt == 0) Migrate(); else foreach (var q in data.machines) { var s = Try(q.kind, q.lv, new Vector3(q.x, q.y, q.z), q.yaw, q.kind == 2 && q.y > 2.4f && q.y < 2.6f); int rm = data.fmt < 3 && q.kind < 3 ? RoomIn(s.at) : -1; if (rm >= 0 && World.ShapeOf(rm) != 0 && (!s.ok || q.kind == 2 && s.eff < .3f)) { if (AutoPlace(q.kind, rm, q.lv)) moved++; else { data.bag.Add(q.kind * 10 + q.lv); kept++; } } else if (q.kind == 1 && s.room < 0) data.bag.Add(10 + q.lv); else if (q.kind != 3 || Has(U.Teleferico) && !Cableway) Install(s, q.lv); }
-        if (data.fmt < 3) { if (moved + kept > 0) Note("Salas reformadas: " + (moved > 0 ? moved + (moved == 1 ? " máquina mudou" : " máquinas mudaram") + " de lugar" : "") + (moved > 0 && kept > 0 ? " e " : "") + (kept > 0 ? kept + (kept == 1 ? " foi" : " foram") + " para o inventário, tecla [I]" : "") + "."); if (Has(U.Teleferico)) Note("O teleférico agora é um só. Está no inventário, tecla [I]."); } data.fmt = 3;
+        int moved = 0, kept = 0, leste = 0; if (data.fmt == 0) Migrate(); else foreach (var q in data.machines) { if (data.fmt < 4 && q.x > World.HX + .3f) { if (q.kind < 3) data.bag.Add(q.kind * 10 + q.lv); leste++; continue; } float alto = q.y > 4 ? q.y - World.Alto : q.y; var s = Try(q.kind, q.lv, new Vector3(q.x, q.y, q.z), q.yaw, q.kind == 2 && alto > 2.4f && alto < 2.6f); int rm = data.fmt < 3 && q.kind < 3 ? RoomIn(s.at) : -1; if (rm >= 0 && World.ShapeOf(rm) != 0 && (!s.ok || q.kind == 2 && s.eff < .3f)) { if (AutoPlace(q.kind, rm, q.lv)) moved++; else { data.bag.Add(q.kind * 10 + q.lv); kept++; } } else if (q.kind == 1 && s.room < 0) data.bag.Add(10 + q.lv); else if (q.kind != 3 || Has(U.Teleferico) && !Cableway) Install(s, q.lv); }
+        if (data.fmt < 3) { if (moved + kept > 0) Note("Salas reformadas: " + (moved > 0 ? moved + (moved == 1 ? " máquina mudou" : " máquinas mudaram") + " de lugar" : "") + (moved > 0 && kept > 0 ? " e " : "") + (kept > 0 ? kept + (kept == 1 ? " foi" : " foram") + " para o inventário, tecla [I]" : "") + "."); if (Has(U.Teleferico)) Note("O teleférico agora é um só. Está no inventário, tecla [I]."); } if (leste > 0) Note("O bairro novo foi reconstruído: " + leste + (leste == 1 ? " máquina de lá voltou" : " máquinas de lá voltaram") + " para o inventário, tecla [I]."); data.fmt = 4;
     }
     static int RoomIn(Vector3 p) { for (int s = 0; s < World.Rooms; s++) if (Inside(s, p)) return s; return -1; }
 
     // ---------- entrega ----------
-    static readonly HashSet<U> Now = new HashSet<U> { U.Par, U.Olho, U.Croche, U.Bracada, U.Sinal, U.Embalo, U.Capricho, U.Mutirao, U.Novela, U.Fiado, U.Torre, U.Zap, U.Festa, U.Radio };
+    static readonly HashSet<U> Now = new HashSet<U> { U.Par, U.Olho, U.Croche, U.Bracada, U.Sinal, U.Embalo, U.Capricho, U.Mutirao, U.Novela, U.Fiado, U.Torre, U.Zap, U.Festa, U.Radio, U.Frete, U.Tirolesa, U.Estilingue, U.Drone, U.Paredao, U.Carta, U.Choque, U.Estagiario, U.Empilhadeira, U.Cardapio, U.Horta, U.Gambiarra };
     /// Conhecimento e combinado valem na hora. Objeto vem de entrega.
     public static bool Boxed(U id) => !Now.Contains(id) && id != U.Caixa && id != U.Ar;
     public int Bought(U u) => data.up[(int)u]; public int Waiting(U u) => pend[(int)u];
@@ -173,8 +175,8 @@ public partial class Game {
 }
 
 public static partial class World {
-    public const float BoxH = .52f; static readonly Rect Drop = new Rect(8.6f, -21.1f, 6.6f, 3.2f);
-    public static bool InDelivery(Vector3 p, float m) { if (p.x > World.HX) p.x -= World.OX; return p.x > Drop.x - m && p.x < Drop.xMax + m && p.z > Drop.y - m && p.z < Drop.yMax + m; }
+    public const float BoxH = .52f; public static readonly Rect Drop = new Rect(8.6f, -21.1f, 6.6f, 3.2f), Drop2 = new Rect(-7.4f, -22, 4.6f, 3.2f);
+    public static bool InDelivery(Vector3 p, float m) { var d = Drop; if (p.x > World.HX) { p.x -= World.OX; d = Drop2; } return (p.y < 1 || d == Drop) && p.x > d.x - m && p.x < d.xMax + m && p.z > d.y - m && p.z < d.yMax + m; }
     public static Vector3 ParcelAt(int s) => new Vector3(9.15f + s % 9 % 3 * .98f, s / 9 * BoxH, -18.5f - s % 9 / 3 * .95f);
     /// Distância andando, em metros.
     public static float Walk(Vector3 a, Vector3 b) { int c = Free(At(a)), goal = Free(At(b)); int v = Field(goal)[c]; return v == ushort.MaxValue ? 999 : v * .05f; }
@@ -196,8 +198,8 @@ public static partial class World {
     }
     /// Cabo preto do gerador até o quadro da sala.
     public static GameObject Cord(List<Vector3> way, Vector3 from, Vector3 panel) {
-        var l = new List<Vector3> { from + Vector3.up * .25f }; for (int i = 1; i < way.Count - 1; i++) l.Add(new Vector3(way[i].x, .035f, way[i].z)); if (way.Count < 3) l.Add(Vector3.Lerp(from, panel, .5f) + Vector3.up * .035f); l.Add(new Vector3(panel.x + .35f, .035f, panel.z)); l.Add(new Vector3(panel.x + .56f, .22f, panel.z)); l.Add(new Vector3(panel.x + .62f, .8f, panel.z));
-        var fine = new List<Vector3>(); for (int i = 0; i < l.Count - 1; i++) { int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(l[i], l[i + 1]) / .3f)); for (int k = 0; k < n; k++) { var p = Vector3.Lerp(l[i], l[i + 1], k / (float)n); if (p.y < .05f) { float a = (i * 7 + k) * .9f; p += new Vector3(Mathf.Sin(a) * .03f, 0, Mathf.Cos(a * 1.3f) * .03f); } fine.Add(p); } } fine.Add(l[l.Count - 1]); for (int r = 0; r < 2; r++) for (int i = 1; i < fine.Count - 1; i++) fine[i] = (fine[i - 1] + fine[i] * 2 + fine[i + 1]) / 4;
+        var l = new List<Vector3> { from + Vector3.up * .25f }; for (int i = 1; i < way.Count - 1; i++) l.Add(new Vector3(way[i].x, way[i].y - .025f, way[i].z)); if (way.Count < 3) l.Add(Vector3.Lerp(from, panel, .5f) + Vector3.up * .035f); var w = PanelIn(panel); l.Add(panel + w * .35f + Vector3.up * .035f); l.Add(panel + w * .56f + Vector3.up * .22f); l.Add(panel + w * .62f + Vector3.up * .8f);
+        var fine = new List<Vector3>(); for (int i = 0; i < l.Count - 1; i++) { int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(l[i], l[i + 1]) / .3f)); for (int k = 0; k < n; k++) { var p = Vector3.Lerp(l[i], l[i + 1], k / (float)n); if (i > 0 && i < l.Count - 3) { float a = (i * 7 + k) * .9f; p += new Vector3(Mathf.Sin(a) * .03f, 0, Mathf.Cos(a * 1.3f) * .03f); } fine.Add(p); } } fine.Add(l[l.Count - 1]); for (int r = 0; r < 2; r++) for (int i = 1; i < fine.Count - 1; i++) fine[i] = (fine[i - 1] + fine[i] * 2 + fine[i + 1]) / 4;
         var tube = new Geo.Tube(.022f, 7); tube.Set(fine, fine.Count); fix = false; return Part(Root, tube.mesh, Vector3.zero, Plain(new Color(.03f, .03f, .034f), .45f)).gameObject;
     }
     public static Parcel MakeParcel(U id, int slot) {

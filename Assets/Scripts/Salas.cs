@@ -54,11 +54,11 @@ public partial class Game {
     double TrickPay(int s, float secs) => Math.Max(rate, CableRate(s) * 8) * secs;
     void TrickWin(int s, float secs, string why) => Everyone(() => { Earn(TrickPay(s, secs), why); Sound(1180, .3f); });
     IEnumerable<(int id, Vector3 p)> People() { yield return (1, player.transform.position); foreach (var m in mates) yield return (m.id, m.goal); }
-    static bool Inside(int s, Vector3 p) { var a = World.RoomAt(s); return Mathf.Abs(p.x - a.x) < 6.4f && p.z > a.z - .2f && p.z < a.z + 13; }
-    static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+    static bool Inside(int s, Vector3 p) => World.Inside(s, p);
+    static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude + 4 * Mathf.Max(0, Mathf.Abs(a.y - b.y) - 2); // outro andar conta como longe
     List<int> OpenList(int not = -1) { var l = new List<int>(); foreach (var s in sectors) if (s.open && s.index != not) l.Add(s.index); return l; }
     /// Lugares livres na frente das salas, iguais em todos os computadores.
-    public static Vector3 Hide(int k) => World.Clearing(World.RoomAt(k / 4 % World.Rooms) + (k % 4) switch { 0 => new Vector3(-1.4f, 0, 1.2f), 1 => new Vector3(3.2f, 0, 4.4f), 2 => new Vector3(-5.6f, 0, 5.4f), _ => new Vector3(5.2f, 0, 11.8f) });
+    public static Vector3 Hide(int k) => k / 4 % World.Rooms > 7 ? World.Esconde(k / 4 % World.Rooms, k % 4) : World.Clearing(World.RoomAt(k / 4 % World.Rooms) + (k % 4) switch { 0 => new Vector3(-1.4f, 0, 1.2f), 1 => new Vector3(3.2f, 0, 4.4f), 2 => new Vector3(-5.6f, 0, 5.4f), _ => new Vector3(5.2f, 0, 11.8f) });
     int FreeHide(int not) { var l = OpenList(not); return l.Count == 0 ? not * 4 : l[Dice(l.Count)] * 4 + Dice(4); }
     public int Doors(int s) { int n = 0; for (int i = 0; i < World.PerRoom; i++) if (racks[s * World.PerRoom + i].Full) n++; return n; }
     public static int Beat14(int seed, int k) => (int)((uint)(seed * 2654435761u + (uint)k * 40503u * (uint)(k + 7)) >> 13) & 3;
@@ -127,7 +127,7 @@ public partial class Game {
             case 5: k.a = (k.a + 1) % 6; Sound(440 + k.a * 60, .12f); if (k.c == 1 && k.a == k.b) { TrickWin(5, 4, "Luz no rack certo"); } Recount(); break;
             case 6: k.a = 1; k.b = 0; k.t = 120; Alert("Partida na Arena: ligue " + ArenaGoal(k.c) + " cabos, em qualquer sala, antes da lan house rival."); Sound(880, .5f); break;
             case 7: k.a = 1; k.b = FreeHide(7); k.t = 90; Everyone(() => { Say("Busca iniciada. O aviso na tela diz se está quente ou frio."); Sound(700, .3f); }); break;
-            case 8: { var l = OpenList(8); if (l.Count == 0) return; k.a = 1; k.b = l[Dice(l.Count)]; float far = World.Walk(World.RoomAt(8), World.RoomAt(k.b)); k.t = 14 + far / 3.4f; k.u = k.t * .4f; Everyone(() => { Say("Marmita para a " + World.Room[k.b] + ". Corre que esfria!"); Sound(640, .25f); }); break; }
+            case 8: { var l = OpenList(8); if (l.Count == 0) return; k.a = 1; k.b = l[Dice(l.Count)]; float far = World.Walk(World.Limiar(8, 0), World.Limiar(k.b, 0)); k.t = 14 + far / 3.4f; k.u = k.t * .4f; Everyone(() => { Say("Marmita para a " + World.Room[k.b] + ". Corre que esfria!"); Sound(640, .25f); }); break; }
             case 9: { int n = Dest; for (int q = 0; q < World.Rooms; q++) { n = (n + 1) % World.Rooms; if (n != 9 && sectors[n].open) break; } k.a = n; Sound(560, .08f); break; }
             case 10: k.a = 1; k.t = 60; k.c = 0; Everyone(() => Say("Som na caixa! Encaixe as pontas quando o anel fechar.")); break;
             case 11: { bool ok = Prova[k.b % Prova.Length].ok == i; k.a = 1; if (ok) { k.c = Mathf.Min(k.c + 1, 5); k.t = 9; k.u = 9; TrickWin(11, 4 + 3 * k.c, k.c > 1 ? "Acertou " + k.c + " seguidas" : "Resposta certa"); } else { k.c = 0; k.t = 25; k.u = 0; Buzz("Errou. Recuperação em 25 s."); } break; }
@@ -149,7 +149,7 @@ public partial class Game {
     }
     /// A carona é de cada um: quem apertou aparece na porta da sala escolhida.
     void Ride() {
-        if (held.Count > 0 || carry > 0) { Buzz("O carro não leva cabos nem máquinas. Solte primeiro."); return; } int s = Dest; var l = OpenList(9); l.Remove(s); bool lost = l.Count > 0 && Dice(5) == 0; if (lost) s = l[Dice(l.Count)]; player.Leave(); player.Teleport(World.Clearing(World.RoomAt(s) + new Vector3(0, 0, 1.6f)) + Vector3.up * .05f); Shadows(); Sound(300, .5f); Say(lost ? "O motorista errou: você está na " + World.Room[s] + "." : "Chegou na " + World.Room[s] + ". Cinco estrelas?");
+        if (held.Count > 0 || carry > 0) { Buzz("O carro não leva cabos nem máquinas. Solte primeiro."); return; } int s = Dest; var l = OpenList(9); l.Remove(s); bool lost = l.Count > 0 && Dice(5) == 0; if (lost) s = l[Dice(l.Count)]; player.Leave(); player.Teleport(World.Clearing(World.Limiar(s, 1.6f)) + Vector3.up * .05f); Shadows(); Sound(300, .5f); Say(lost ? "O motorista errou: você está na " + World.Room[s] + "." : "Chegou na " + World.Room[s] + ". Cinco estrelas?");
     }
     /// Uma ponta foi encaixada com a mão.
     void TrickPlug(Cable c) {
@@ -211,7 +211,7 @@ public partial class Game {
     /// Luzes que apontam o cabo da fofoca, a sala da entrega e o rack na mira do raio.
     void TrickGuides() {
         void Beam(Vector3 p, Color c, float w = .06f) { if (used < 190) Mark(Geo.Box(new Vector3(1, 1, 1), .01f), p + Vector3.up * 2.5f, Quaternion.identity, new Vector3(w, 5, w), World.Guide(c * (.7f + .3f * Mathf.Sin(Time.time * 6)), false, 1)); }
-        var g = tricks[2]; if (g.b > 0 && g.b <= cables.Count) { var c = cables[g.b - 1]; foreach (var p in c.plugs) if (!p.port && !p.held) { Beam(c.loose ? p.transform.position : World.piles[c.heap].at, new Color(1.8f, .9f, .2f)); Beam(p.target.transform.position + p.target.rack.Out * .4f - Vector3.up * p.target.transform.position.y, new Color(.3f, 1.4f, 1.8f)); } }
+        var g = tricks[2]; if (g.b > 0 && g.b <= cables.Count) { var c = cables[g.b - 1]; foreach (var p in c.plugs) if (!p.port && !p.held) { Beam(c.loose ? p.transform.position : World.piles[c.heap].at, new Color(1.8f, .9f, .2f)); Beam(p.target.transform.position + p.target.rack.Out * .4f - Vector3.up * (p.target.transform.position.y - p.target.rack.transform.position.y), new Color(.3f, 1.4f, 1.8f)); } }
         if (tricks[8].a == 1) { var d = DropAt(tricks[8].b); Beam(d, new Color(1.8f, .4f, .2f), .14f); } if (tricks[7].a == 1 && Flat(player.transform.position, Hide(tricks[7].b)) < 5) { var h = Hide(tricks[7].b); Beam(h, new Color(2, 1.4f, .2f), .1f); }
         if (tricks[4].a == 1) { var r = racks[24 + tricks[4].b].transform; Beam(r.position, new Color(1.6f, 1.8f, 2.4f), .12f); }
         if (tricks[5].c == 1 && sectors[5].On) { var r = racks[30 + tricks[5].b]; if (used < 190) Mark(Geo.Box(new Vector3(1.5f, .08f, .06f), .01f), r.transform.position + Vector3.up * 2.62f, r.transform.rotation, Vector3.one, World.Guide(new Color(1.8f, .3f, .7f), false, 1)); }
