@@ -1,4 +1,14 @@
-﻿FIO SOLTO - versão 0.28 (chefe Gordão e três personagens)
+﻿FIO SOLTO - versão 0.29 (monstros, névoa e lamparina)
+
+NOVO NA 0.29
+- Monstros: de vez em quando um deles fica escondido na névoa, atrás de alguma coisa ou num canto. São três: Comprido, Fiação e Manequim.
+  Escute a respiração. Quem chega a menos de 2 metros e meio leva um susto, com tela cheia e grito alto. Cuidado com o volume do fone.
+  Ele só assusta: não tira cabo, dinheiro nem progresso. Depois de um susto, você tem 45 segundos de folga.
+- Mais névoa e mais escuro: sem lamparina, dá para enxergar uns 9 metros.
+- Lamparina, na vendinha (balcão UNIFORME), com 3 níveis: acende na hora e cada nível enxerga mais longe, até 18 metros. L acende e apaga. Um susto apaga a chama por um instante.
+- O visual agora é um só: o estilo PS1. A névoa e o brilho são iguais para todos, e a tela de ajustes (F4) saiu.
+- Rostos do Biel e do Gordao refeitos, inclusive o do chefe.
+- Para jogar com amigos, todos precisam estar na versão 0.29.
 
 NOVO NA 0.28
 - Chefe Gordão: de vez em quando ele entra na fase, com o dobro do tamanho de um jogador, vai até os racks e arranca cabos ligados. Ele só vem depois de 30 cabos ligados.
@@ -54,7 +64,6 @@ NOVO NA 0.25
 - Em JOGAR COM AMIGOS também dá para escolher o save antes de ABRIR SALA. Com a sala aberta não dá para trocar de save.
 - Trocar o nome: botão NOME no menu, ou "trocar nome" dentro da sala, mesmo com os amigos jogando. O nome escolhe o personagem e a voz. Se o nome já existe na sala, ganha um número.
 - Rostos mais nítidos: texturas com o dobro do tamanho e pessoas desenhadas com mais linhas que o cenário. O estilo PS1 continua o mesmo.
-  Em F4, "Nitidez das pessoas" vai de 1x (como era antes) a 4x.
 - Corrigido: o contador de casas com sinal voltava a zero ao abrir o jogo.
 - Para jogar com amigos, todos precisam estar na versão 0.25.
 
@@ -144,10 +153,8 @@ NOVO NA 0.11
 - O nome Victor usa o personagem feito a partir de foto. O rosto de cada personagem de foto vai no jogo como uma textura pequena, de 256x256.
 
 ESTILO PS1
-- Vem ligado. Para voltar ao visual anterior: Esc > Gráficos > PS1.
-- Ajustes: tecla F4, ou Esc > Gráficos > ajustes. Tudo fica salvo.
-- Corredor de teste: Esc > Gráficos > corredor. Lá, 1 parado, 2 andando, 3 ataque, 0 automático, Esc volta.
-- O filtro de fita VHS vem desligado e fica nos ajustes.
+- É o único visual do jogo. Névoa e brilho não mudam.
+- Em Esc > Gráficos você ainda escolhe Baixo, Médio ou Alto, para o jogo ficar mais leve.
 
 SERVIÇO EM TURMA
 Até 8 pessoas no mesmo bairro, com o mesmo dinheiro e a mesma vendinha.
@@ -172,6 +179,7 @@ Tirar um cabo da porta: mire na porta e aperte X. Com as mãos vazias, Q ou bot�
 E ou clique também tiram, mas só enquanto você não tem velcro ou com uma ponta só ligada.
 VELCRO: com a ferramenta 7 ou a mão, segure E ou clique numa das pontas. Prende o cabo inteiro.
 Depois de comprar o velcro, cabo ligado só sai com X (ou Q e botão direito com a mão livre).
+L: acender e apagar a lamparina
 1 a 7 ou roda do mouse: ferramentas | R: escolher a sala do ímã, girar a mangueira
 E no computador do pátio: vendinha | Z emotes | I inventário | C central | M planta | T óculos de calor | G café | F largar veículo | Enter conversar | Esc menu
 F3: liga e desliga o contador de FPS. "mín" é o momento mais lento do último meio segundo.

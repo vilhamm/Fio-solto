@@ -7,10 +7,10 @@ public partial class Boneco {
     static readonly float[] GorF = { 38, 0, 90, 44, 170, 72, 270, 88, 380, 94, 492, 97, 584, 92, 660, 95, 748, 99, 792, 99, 825, 101, 862, 106, 905, 103, 962, 100, 1045, 101, 1125, 104, 1185, 95, 1222, 72, 1238, 30 };
     /// Cachos: a mesma casca, com calombos arredondados e um monte caindo na testa.
     static Mesh Cachos() {
-        var v = new List<Vector3>(); var u = new List<Vector2>(); var t = new List<int>(); float[] az = { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 104, 120, 138, 158, 180 }, lo = { 262, 236, 258, 228, 262, 300, 420, 560, 660, 590, 570, 740, 800, 820, 826 }, k = { .15f, .8f, 1, 1.06f, 1.04f, 1, .96f, .9f }; int A = az.Length * 2 - 1, N = k.Length;
+        var v = new List<Vector3>(); var u = new List<Vector2>(); var t = new List<int>(); float[] az = { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 104, 120, 138, 158, 180 }, lo = { 262, 236, 258, 228, 262, 300, 420, 560, 660, 590, 570, 740, 800, 820, 826 }, topete = { 262, 292, 336, 376, 408, 440 }, k = { .15f, .8f, 1, 1.06f, 1.04f, 1, .96f, .9f }; int A = az.Length * 2 - 1, N = k.Length;
         for (int n = 0; n < N; n++) for (int i = 0; i < A; i++) {
-            int c = i - az.Length + 1, q = Mathf.Abs(c); float a = Mathf.Sign(c) * az[q], y = Mathf.Lerp(lo[q] + (c > 0 && q < 5 ? 22 : 0), 46, Mathf.Pow(n / (N - 1f), .85f)), top = Mathf.InverseLerp(430, 110, y), front = Mathf.InverseLerp(110, 10, az[q]), lump = (Mathf.Sin(i * 2.1f + n * 1.7f) + Mathf.Sin(i * 1.3f - n * 2.3f)) * .5f;
-            v.Add(Skull(y, a, k[n] * (Mathf.Lerp(.010f, .036f, top) + .016f * front * top) + lump * (.003f + .007f * top))); u.Add(new Vector2(a / 50f, (900 - y) / 240f));
+            int c = i - az.Length + 1, q = Mathf.Abs(c); float a = Mathf.Sign(c) * az[q], y = Mathf.Lerp(c < 0 && q < 6 ? topete[q] : lo[q] - (q < 5 ? 8 : 0), 46, Mathf.Pow(n / (N - 1f), .85f)), top = Mathf.InverseLerp(430, 110, y), front = Mathf.InverseLerp(110, 10, az[q]), cai = c <= 0 && q < 7 ? Mathf.Sin(Mathf.InverseLerp(-1, 7, q) * Mathf.PI) * Mathf.InverseLerp(60, 200, y) : 0, lump = (Mathf.Sin(i * 2.1f + n * 1.7f) + Mathf.Sin(i * 1.3f - n * 2.3f)) * .5f;
+            v.Add(Skull(y, a, k[n] * (Mathf.Lerp(.010f, .040f, top) + .016f * front * top) + cai * (n == 0 ? .016f : .024f) + lump * (.003f + .007f * top))); u.Add(new Vector2(a / 50f, (900 - y) / 240f));
         }
         for (int n = 0; n + 1 < N; n++) for (int i = 0; i + 1 < A; i++) { int p = n * A + i; Quad(t, p, p + 1, p + A, p + A + 1); }
         int e = v.Count; v.Add(new Vector3(0, Py(38) + .040f, .004f)); u.Add(new Vector2(0, 3.6f)); for (int i = 0; i + 1 < A; i++) t.AddRange(new[] { (N - 1) * A + i, e, (N - 1) * A + i + 1 }); return Done("Cachos", v, u, t, true);

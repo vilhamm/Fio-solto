@@ -4,7 +4,7 @@ using UnityEngine;
 
 public enum U { Bota, Luva, Cinto, Par, Vara, Bike, Cafe, Olho, Croche, Grafite, Rastelo, Ima, Feira, Andaime, Maleta, Alicate, Ferro, Jato, Oculos, Vaga, Giz, Velcro, Chicote, Sinal, Embalo, Capricho, Ar, Serpentina, Cortina, Caixa, Reforco, Teleferico, Zeca, Rodolfo, Mutirao, Novela, Fiado, Pregador, Mochila, Elastico, Bracada, Radinho, Cinta, Etiqueta, Cera, Vassoura, Chave, Antena, Placa, Torre, Solar, Disjuntor, Exaustor, Gorjeta, Agenda, Cesto, Zap, Festa, Radio,
     // só do bairro novo
-    Frete, Tirolesa, Estilingue, Drone, Paredao, Carta, Choque, Estagiario, Empilhadeira, Cardapio, Horta, Gambiarra }
+    Frete, Tirolesa, Estilingue, Drone, Paredao, Carta, Choque, Estagiario, Empilhadeira, Cardapio, Horta, Gambiarra, Lamparina }
 
 /// A vendinha: nome, balcão, requisito, posição na tela, preços e efeito por nível.
 public class Up {
@@ -35,6 +35,7 @@ public class Up {
     static Up() {
         // Uniforme: o que vai no corpo
         A(U.Bota, 0, 0, 0, "Bota de borracha", U.Bota, 0, X(60 * K, 5.5, 6), "Passo mais rápido e pulo mais alto. No nível 3, mancha de óleo não atrasa mais.", l => Pc(l * 14) + " de velocidade" + (l > 2 ? ", firme no óleo" : ""));
+        A(U.Lamparina, 0, 3, 3, "Lamparina", U.Lamparina, 0, X(20 * K, 14, 3), "Luz de querosene para a turma toda: clareia em volta e empurra a névoa. [L] acende e apaga.", l => l == 0 ? "no escuro" : "enxerga " + N(Game.LumeNevoaDe(l)) + " m mais longe");
         A(U.Bike, 0, 1, 0, "Bicicleta da entrega", U.Bota, 2, X(260 * M, 24, 2), "Fica no pátio. A cestinha leva mais pontas enquanto você pedala. F larga.", l => l == 0 ? "a pé" : N(Pedal[l]) + " m/s, +" + 2 * l + " pontas");
         A(U.Cafe, 0, 2, 0, "Garrafa de café", U.Cafe, 0, X(900 * K, 11, 4), "[G] toma um gole: pés 35% mais rápidos e mãos também. Depois a garrafa passa outro, ou compre goles à vontade.", l => l == 0 ? "sem café" : Game.CoffeeLen(l) + " s de pique, novo gole em " + Game.CoffeeWait(l) + " s");
         A(U.Luva, 0, 0, 1, "Luva de pedreiro", U.Luva, 0, X(210 * K, 6.5, 6), "As pontas e o cabo arrastado pesam menos.", l => "peso −" + l * 12 + "%");

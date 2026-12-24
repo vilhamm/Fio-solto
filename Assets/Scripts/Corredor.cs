@@ -4,20 +4,20 @@ using UnityEngine.SceneManagement;
 
 /// Cena de teste do estilo PS1: um corredor escuro com uma única lâmpada. Fica em Assets/CorredorPSX.unity.
 public partial class Corredor : MonoBehaviour {
-    public const string Scene = "CorredorPSX"; const float L = 22, HW = 1.35f, HH = 2.7f; Camera cam; CharacterController cc; float yaw, pitch, bob, vy; Light lamp; Material bulb; bool test, wasOn; float flick = 1; readonly System.Random rnd = new System.Random(3);
+    public const string Scene = "CorredorPSX"; const float L = 22, HW = 1.35f, HH = 2.7f; Camera cam; CharacterController cc; float yaw, pitch, bob, vy; Light lamp; Material bulb; bool test; float flick = 1; readonly System.Random rnd = new System.Random(3);
     static bool Arg(string a) => Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Hook() { SceneManager.sceneLoaded -= Back; SceneManager.sceneLoaded += Back; }
     static void Back(Scene s, LoadSceneMode m) { if (s.name != Scene && !Game.I && Time.frameCount > 2) new GameObject("Jogo").AddComponent<Game>(); }
     public static void Go() => SceneManager.LoadScene(Scene);
 
     void Awake() { Psx.Escuro = true;
-        test = Arg("-fotos"); wasOn = Psx.On; Psx.Load(test); if (Arg("-vhs")) Psx.A.vhs = .6f; Psx.On = true; Psx.Panel = false; Psx.Clear(); if (test) Application.runInBackground = true;
+        test = Arg("-fotos"); Psx.Load(); Psx.A.neblinaPerto = 2.5f; Psx.A.neblinaLonge = 17; Psx.A.luzMinima = .3f; Psx.A.brilho = 1; /* corredor estreito, com uma lâmpada só: névoa própria */ Psx.Clear(); if (test) Application.runInBackground = true;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Color.black; Hall();
         var g = new GameObject("Jogador"); g.layer = 2; g.transform.position = new Vector3(0, .1f, 1.6f); cc = g.AddComponent<CharacterController>(); cc.height = 1.75f; cc.radius = .28f; cc.center = new Vector3(0, .875f, 0);
         cam = new GameObject("Camera").AddComponent<Camera>(); cam.tag = "MainCamera"; cam.transform.SetParent(g.transform, false); cam.transform.localPosition = new Vector3(0, 1.62f, 0); cam.nearClipPlane = .06f; cam.farClipPlane = 60; cam.fieldOfView = 70; cam.clearFlags = CameraClearFlags.SolidColor; cam.allowMSAA = false; cam.gameObject.AddComponent<AudioListener>(); cam.gameObject.AddComponent<PsxCam>().Apply();
         Cast(); if (test) StartCoroutine(Shots()); else Mouse(false);
     }
-    void OnDestroy() { Psx.Escuro = false; if (!Psx.On) return; Psx.On = wasOn; }
+    void OnDestroy() { Psx.Escuro = false; }
     static void Mouse(bool free) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
 
     static GameObject Box(Vector3 p, Vector3 s, Material m, bool col = true) { var me = UnityEngine.Object.Instantiate(Geo.Box(s, .004f)); Geo.Fine(me, .9f); me.RecalculateBounds(); var t = World.Part(null, me, p, m); if (col) t.gameObject.AddComponent<BoxCollider>().size = s; return t.gameObject; }
@@ -37,13 +37,13 @@ public partial class Corredor : MonoBehaviour {
     }
     void Update() {
         if (Time.frameCount % 5 == 0) flick = rnd.NextDouble() < .06 ? .25f + (float)rnd.NextDouble() * .4f : Mathf.Lerp(flick, .92f + (float)rnd.NextDouble() * .16f, .6f); if (test) flick = 1; lamp.intensity = 5 * flick; bulb.SetColor("_Glow", new Color(2.4f, 1.9f, 1.1f) * flick);
-        if (test) return; if (Input.GetKeyDown(KeyCode.Escape)) { if (Psx.Panel) { Psx.Panel = false; Mouse(false); } else { Psx.On = wasOn; SceneManager.LoadScene(0); return; } } if (Input.GetKeyDown(KeyCode.F4)) { Psx.Panel = !Psx.Panel; Mouse(Psx.Panel); }
-        float dt = Time.deltaTime, sens = PlayerPrefs.GetFloat("sens", 2f); if (!Psx.Panel) { yaw += Input.GetAxisRaw("Mouse X") * sens; pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * sens, -80, 80); }
-        cc.transform.rotation = Quaternion.Euler(0, yaw, 0); var m = Vector3.ClampMagnitude(cc.transform.right * Input.GetAxisRaw("Horizontal") + cc.transform.forward * Input.GetAxisRaw("Vertical"), 1) * (Input.GetKey(KeyCode.LeftShift) ? 3.4f : 2); if (Psx.Panel) m = Vector3.zero; vy = cc.isGrounded ? -1 : vy - 14 * dt; cc.Move((m + Vector3.up * vy) * dt);
+        if (test) return; if (Input.GetKeyDown(KeyCode.Escape)) { SceneManager.LoadScene(0); return; }
+        float dt = Time.deltaTime, sens = PlayerPrefs.GetFloat("sens", 2f); { yaw += Input.GetAxisRaw("Mouse X") * sens; pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * sens, -80, 80); }
+        cc.transform.rotation = Quaternion.Euler(0, yaw, 0); var m = Vector3.ClampMagnitude(cc.transform.right * Input.GetAxisRaw("Horizontal") + cc.transform.forward * Input.GetAxisRaw("Vertical"), 1) * (Input.GetKey(KeyCode.LeftShift) ? 3.4f : 2); vy = cc.isGrounded ? -1 : vy - 14 * dt; cc.Move((m + Vector3.up * vy) * dt);
         bob += m.magnitude * dt * 3; cam.transform.localPosition = new Vector3(0, 1.62f + Mathf.Abs(Mathf.Sin(bob)) * .035f, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0); Keys();
     }
     void OnGUI() {
-        float k = Screen.height / 1080f, W = Screen.width / k; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1)); if (Psx.Panel) { if (!Psx.PanelGUI(W, 1080, false)) { Psx.Panel = false; Mouse(false); } return; }
+        float k = Screen.height / 1080f, W = Screen.width / k; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1));
         var s = new GUIStyle(GUI.skin.label) { fontSize = 25, fontStyle = FontStyle.Bold, alignment = TextAnchor.LowerLeft }; foreach (int p in new[] { 1, 0 }) { s.normal.textColor = s.hover.textColor = p == 1 ? Color.black : new Color(.88f, .86f, .78f); GUI.Label(new Rect(34 + p * 2, 860 + p * 2, 1400, 190), Hint, s); }
     }
 }

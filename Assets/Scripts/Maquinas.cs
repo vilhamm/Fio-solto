@@ -146,7 +146,7 @@ public partial class Game {
     static int RoomIn(Vector3 p) { for (int s = 0; s < World.Rooms; s++) if (Inside(s, p)) return s; return -1; }
 
     // ---------- entrega ----------
-    static readonly HashSet<U> Now = new HashSet<U> { U.Par, U.Olho, U.Croche, U.Bracada, U.Sinal, U.Embalo, U.Capricho, U.Mutirao, U.Novela, U.Fiado, U.Torre, U.Zap, U.Festa, U.Radio, U.Frete, U.Tirolesa, U.Estilingue, U.Drone, U.Paredao, U.Carta, U.Choque, U.Estagiario, U.Empilhadeira, U.Cardapio, U.Horta, U.Gambiarra };
+    static readonly HashSet<U> Now = new HashSet<U> { U.Par, U.Olho, U.Croche, U.Bracada, U.Sinal, U.Embalo, U.Capricho, U.Mutirao, U.Novela, U.Fiado, U.Torre, U.Zap, U.Festa, U.Radio, U.Frete, U.Tirolesa, U.Estilingue, U.Drone, U.Paredao, U.Carta, U.Choque, U.Estagiario, U.Empilhadeira, U.Cardapio, U.Horta, U.Gambiarra, U.Lamparina };
     /// Conhecimento e combinado valem na hora. Objeto vem de entrega.
     public static bool Boxed(U id) => !Now.Contains(id) && id != U.Caixa && id != U.Ar;
     public int Bought(U u) => data.up[(int)u]; public int Waiting(U u) => pend[(int)u];

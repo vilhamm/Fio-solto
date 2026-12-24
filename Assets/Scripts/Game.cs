@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum Screen2 { None, Menu, Shop, Console, Win, Knot, Repair, Room, Psx, Chat, Turno, Emote, Saves, Nome, Bag, Ima }
+public enum Screen2 { None, Menu, Shop, Console, Win, Knot, Repair, Room, Chat, Turno, Emote, Saves, Nome, Bag, Ima }
 
 [Serializable] public class CableSave { public int id, cat, knots; public bool a, b, tied, loose, paid; }
 [Serializable] public class RackSave { public bool broken, ac, full; public int damage; }
@@ -32,7 +32,7 @@ public partial class Game : MonoBehaviour {
     static bool Arg(string a) => Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0;
 
     void Awake() {
-        I = this; bool photos = Arg("-fotos"); test = photos || Arg("-autotest") || Arg("-fios") || Arg("-teclado") || Arg("-rede") || Arg("-novos"); Psx.Load(test); if (Arg("-normal")) Psx.On = false; if (Arg("-vhs")) Psx.A.vhs = .6f; Fx.Quality = photos ? 2 : test ? 0 : PlayerPrefs.GetInt("quality", 2); ApplyQuality(); Application.targetFrameRate = -1;
+        I = this; bool photos = Arg("-fotos"); test = photos || Arg("-autotest") || Arg("-fios") || Arg("-teclado") || Arg("-rede") || Arg("-novos"); Psx.Load(); if (test && Arg("-normal")) Psx.On = false; Fx.Quality = photos ? 2 : test ? 0 : PlayerPrefs.GetInt("quality", 2); ApplyQuality(); Application.targetFrameRate = -1;
         if (test) { Application.runInBackground = true; QualitySettings.vSyncCount = 0; }
         sensitivity = PlayerPrefs.GetFloat("sens", 2f); SetVolume(PlayerPrefs.GetFloat("vol", 1), false); nick = CleanName(PlayerPrefs.GetString("nick", "")); voiceVol = PlayerPrefs.GetFloat("voz", .8f); slot = Mathf.Clamp(PlayerPrefs.GetInt("espaco", 0), 0, Slots3 - 1); audioSrc = gameObject.AddComponent<AudioSource>(); Ambience(); Setup(!test); Novidade.Procurar(test); if (test) StartCoroutine(photos ? Arg("-turma") ? PhotosRoom() : Photos() : Arg("-novos") ? NovosTest() : Arg("-rede") ? NetTest() : Arg("-teclado") ? Arg("-maquinas") ? KeyMachines() : Arg("-velcro") ? KeyVelcro() : Arg("-saves") ? KeySaves() : Arg("-pedidos") ? KeyOrders() : KeyTest() : Arg("-fios") ? WireTest() : AutoTest());
     }
@@ -254,7 +254,7 @@ public partial class Game : MonoBehaviour {
     public void Step() => audioSrc.PlayOneShot(clips["passo"], .5f);
 
     void Update() {
-        Net(); Discos(); if (!test) TickNews(); float dt = Time.deltaTime; toastT -= dt; popT -= dt; Keys(); if (winSoon) { winSoon = false; Open(Screen2.Win); }
+        Net(); Discos(); if (!test) TickNews(); float dt = Time.deltaTime; TickLamparina(dt); toastT -= dt; popT -= dt; Keys(); if (winSoon) { winSoon = false; Open(Screen2.Win); }
         bool wet = player.jet.activeSelf; if (wet != water.isPlaying) { if (wet) water.Play(); else water.Stop(); }
         if (screen == Screen2.Knot) TickKnot(); if (Online || screen != Screen2.Menu && screen != Screen2.Room && screen != Screen2.Win && screen != Screen2.Saves && screen != Screen2.Nome) { data.time += dt; data.bytes += rate * dt; data.total += rate * dt; }
         if (!Frozen) { coffeeT -= dt; coffeeCd -= dt; crowd = true; TickFuncoes(dt); TickLift(dt); TickTricks(dt); TickNovos(dt); if (Guest) { flowT -= dt; primeT -= dt; if (HasOrder) Ord.t = Mathf.Max(0, Ord.t - dt); } else { Prime(dt); TickOrders(dt); } if (!Guest && flowT > 0 && (flowT -= dt) <= 0) { flowS -= .02f; if (flowS < .005f) flowS = flowT = 0; else flowT = 1.5f; Recount(); } foreach (var h in World.piles) if (h.t && h.k != h.goal) { h.k = Mathf.MoveTowards(h.k, h.goal, dt * .25f); h.t.localScale = new Vector3(1, Mathf.Max(h.k, .01f), 1); bool see = h.k > .012f; if (h.t.gameObject.activeSelf != see) h.t.gameObject.SetActive(see); } if (!Guest) { foreach (var r in racks) r.Tick(dt); Overload(dt); incident -= dt; if (incident <= 0 && !test) Incident(); } crowd = false; }

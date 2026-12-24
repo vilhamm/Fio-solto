@@ -144,7 +144,7 @@ public partial class Player : MonoBehaviour {
     void Body(bool show) {
         var g = Game.I; if (me && (me.nick != g.MyName || me.id != g.MyId)) { Destroy(me.gameObject); me = null; }
         if (!me) { me = Mate.Make(g.MyId, g.MyName, transform.position); me.name = "Meu boneco"; me.guide = eye; me.enabled = false; }
-        me.held = g.held; me.tool = g.tool; me.carry = g.carry; me.ride = ride; me.modo = Carona; me.wet = jet.activeSelf && !g.Paused; me.Strike(g.Punch > 0); me.Dance(emRaw); me.Pose(transform.position, DrawYaw, DrawPitch); if (me.gameObject.activeSelf != show) me.gameObject.SetActive(show); me.Step();
+        me.held = g.held; me.tool = g.tool; me.carry = g.carry; me.ride = ride; me.modo = Carona; me.wet = jet.activeSelf && !g.Paused; me.lume = g.Lume > 0; me.Strike(g.Punch > 0); me.Dance(emRaw); me.Pose(transform.position, DrawYaw, DrawPitch); if (me.gameObject.activeSelf != show) me.gameObject.SetActive(show); me.Step();
     }
 
     void LateUpdate() {

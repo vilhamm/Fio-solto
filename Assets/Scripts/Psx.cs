@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// Ajustes do estilo PlayStation 1. Tudo aqui aparece no painel do F4 e fica salvo no computador.
+/// Ajustes do estilo PlayStation 1. São fixos: ninguém muda dentro do jogo.
 [System.Serializable]
 public class PsxAjustes {
     [Range(0, 2)] public float tremor = 1;        // vértices presos na grade de pixels
@@ -11,20 +11,23 @@ public class PsxAjustes {
     [Range(1, 4)] public int gente = 3;           // quantas vezes mais linhas têm as pessoas, para o rosto ser lido
     [Range(3, 8)] public int bits = 5;            // bits por canal: 5 são os 15 bits do PS1
     [Range(0, 1)] public float pontilhado = 1;    // dithering
-    [Range(0, 20)] public float neblinaPerto = 2.5f; [Range(4, 60)] public float neblinaLonge = 17; [Range(0, 1)] public float neblina = 1;
-    [Range(.2f, 3)] public float brilho = 1; [Range(0, 1)] public float luzMinima = .3f;
+    [Range(0, 20)] public float neblinaPerto = 1; [Range(4, 60)] public float neblinaLonge = 9; [Range(0, 1)] public float neblina = 1;
+    [Range(.2f, 3)] public float brilho = .74f; [Range(0, 1)] public float luzMinima = .13f;
     [Range(0, 1)] public float vhs = 0;           // fita VHS, desligada por padrão
     [Range(8, 30)] public int quadros = 12;       // quadros por segundo dos bonecos
 }
 
 /// Liga e desliga o estilo, troca os materiais e junta as luzes que os vértices usam.
 public static class Psx {
-    public const int Texto = 10, Gente = 11, Max = 24; public static bool On = true; public static PsxAjustes A = new PsxAjustes(); public static bool Panel;
+    public const int Texto = 10, Gente = 11, Max = 24; public static bool On = true; public static PsxAjustes A = new PsxAjustes();
     static readonly List<(Material m, Shader normal, Shader psx)> mats = new List<(Material, Shader, Shader)>(); static readonly Texture2D[] tex = new Texture2D[8]; static readonly float[] esc = { 1, .5f, .625f, 1 / .6f, 1, 1 / .64f, 2, 1 };
     public static readonly Color Fog = new Color(.010f, .012f, .016f);
 
-    public static void Load(bool test) { A = new PsxAjustes(); On = true; if (test) return; On = PlayerPrefs.GetInt("psx", 1) == 1; var s = PlayerPrefs.GetString("psxajustes", ""); if (s != "") try { JsonUtility.FromJsonOverwrite(s, A); } catch (System.Exception) { A = new PsxAjustes(); } }
-    public static void Save(bool style) { if (style) PlayerPrefs.SetInt("psx", On ? 1 : 0); PlayerPrefs.SetString("psxajustes", JsonUtility.ToJson(A)); }
+    /// O visual é travado: sempre PS1, com a mesma névoa e o mesmo brilho para todo mundo. O que estava salvo de versões antigas é ignorado.
+    public static void Load() { A = new PsxAjustes(); On = true; Extra = Aperto = 0; }
+    /// Extra: metros que a lamparina empurra a névoa. Aperto: 0 a 1, a névoa fechando em cima de quem levou o susto.
+    public static float Extra, Aperto;
+    public static float Perto => Mathf.Lerp(A.neblinaPerto + Extra * .45f, .3f, Aperto); public static float Longe => Mathf.Max(Perto + .5f, Mathf.Lerp(A.neblinaLonge + Extra, 3.4f, Aperto));
     public static void Clear() { mats.Clear(); lamps.Clear(); lampT = -1; }
 
     /// Todo material do cenário passa por aqui: guarda a versão normal e a de PS1.
@@ -83,31 +86,12 @@ public static class Psx {
     }
     /// Valores que todos os shaders leem.
     public static void Push(float w, float h, bool fog) {
-        Shader.SetGlobalVector("_PsxA", new Vector4(A.tremor, A.distorcao, A.luzVertice, A.brilho)); Shader.SetGlobalVector("_PsxRes", new Vector4(w, h, 1 / w, 1 / h)); Shader.SetGlobalVector("_PsxFog", new Vector4(A.neblinaPerto, Mathf.Max(A.neblinaPerto + .5f, A.neblinaLonge), A.neblina, fog ? 1 : 0));
+        Shader.SetGlobalVector("_PsxA", new Vector4(A.tremor, A.distorcao, A.luzVertice, A.brilho)); Shader.SetGlobalVector("_PsxRes", new Vector4(w, h, 1 / w, 1 / h)); Shader.SetGlobalVector("_PsxFog", new Vector4(Perto, Longe, A.neblina, fog ? 1 : 0));
         Shader.SetGlobalColor("_PsxFogCor", Fog); Shader.SetGlobalFloat("_PsxPiso", Escuro ? 0 : .42f); float k = A.luzMinima; Shader.SetGlobalVector("_PsxAmb", new Vector4(.30f, .32f, .38f, 0) * k); Shader.SetGlobalVector("_PsxCor", new Vector4((1 << A.bits) - 1, A.pontilhado, A.vhs, A.brilho * 1.25f));
     }
     /// Câmeras de fora do jogo (retratos, testes): luzes próximas e grade fina.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Hook() { Camera.onPreRender -= Other; Camera.onPreRender += Other; }
     static void Other(Camera c) { if (c.TryGetComponent<PsxCam>(out _) || c.name == "Letras" || c.name == "Gente") return; Lights(c.transform.position, 6, true); Push(Mathf.Max(1, c.pixelWidth), Mathf.Max(1, c.pixelHeight), false); Shader.SetGlobalVector("_PsxAmb", new Vector4(.3f, .3f, .32f, 0)); }
-
-    // ---------- painel do F4 ----------
-    static GUIStyle St(int size, TextAnchor a, Color c) { var s = new GUIStyle(GUI.skin.label) { fontSize = size, alignment = a, fontStyle = FontStyle.Bold, wordWrap = false }; s.normal.textColor = s.hover.textColor = c; return s; }
-    static void Fill(Rect r, Color c) { GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0, c, 0, 0); }
-    /// Desenhado em uma tela de 1080 linhas. Devolve falso quando fecha.
-    public static bool PanelGUI(float W, float H, bool inGame) {
-        var old = GUI.color; GUI.color = Color.white; Color ink = new Color(.93f, .92f, .86f), dim = new Color(.55f, .6f, .66f), red = new Color(.86f, .16f, .12f); var r = new Rect(W - 640, 60, 600, H - 120); Fill(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), red); Fill(r, new Color(.04f, .05f, .07f, .97f));
-        GUI.Label(new Rect(r.x + 28, r.y + 16, 400, 50), "ESTILO PS1", St(38, TextAnchor.MiddleLeft, ink)); bool open = true, ch = false; float y = r.y + 78;
-        bool Btn(Rect b, string t, bool on) { bool h = b.Contains(Event.current.mousePosition); Fill(b, on ? red : h ? new Color(.25f, .28f, .33f) : new Color(.14f, .16f, .2f)); GUI.Label(b, t, St(20, TextAnchor.MiddleCenter, ink)); if (Event.current.type == EventType.MouseDown && h) { Event.current.Use(); return true; } return false; }
-        if (Btn(new Rect(r.xMax - 150, r.y + 20, 124, 42), "FECHAR", false)) open = false;
-        if (inGame) { if (Btn(new Rect(r.x + 28, y, 262, 46), On ? "ESTILO: LIGADO" : "ESTILO: DESLIGADO", On)) { Set(!On); ch = true; } } if (Btn(new Rect(r.x + (inGame ? 306 : 28), y, 262, 46), A.vhs > 0 ? "FITA VHS: LIGADA" : "FITA VHS: DESLIGADA", A.vhs > 0)) { A.vhs = A.vhs > 0 ? 0 : .6f; ch = true; } y += 62;
-        float Row(string n, string val, float v, float a, float b) { GUI.Label(new Rect(r.x + 28, y, 262, 34), n, St(20, TextAnchor.MiddleLeft, ink)); GUI.Label(new Rect(r.xMax - 122, y, 96, 34), val, St(20, TextAnchor.MiddleRight, new Color(.72f, .76f, .8f))); var q = new Rect(r.x + 296, y + 8, 172, 18); Fill(new Rect(q.x, q.y + 6, q.width, 6), new Color(.25f, .28f, .33f)); Fill(new Rect(q.x, q.y + 6, q.width * Mathf.InverseLerp(a, b, v), 6), red); GUI.color = Color.clear; float o = GUI.HorizontalSlider(q, v, a, b, GUI.skin.horizontalSlider, GUI.skin.horizontalSliderThumb); GUI.color = Color.white; Fill(new Rect(q.x + (q.width - 12) * Mathf.InverseLerp(a, b, o), q.y - 2, 12, 22), ink); y += 47; if (Mathf.Abs(o - v) > 1e-4f) ch = true; return o; }
-        string P(float v) => Mathf.RoundToInt(v * 100) + "%"; string M(float v) => v.ToString("0.0").Replace('.', ',') + " m";
-        A.tremor = Row("Vértices tremendo", P(A.tremor), A.tremor, 0, 2); A.distorcao = Row("Textura que entorta", P(A.distorcao), A.distorcao, 0, 1); A.luzVertice = Row("Luz por vértice", P(A.luzVertice), A.luzVertice, 0, 1);
-        A.linhas = Mathf.RoundToInt(Row("Linhas da imagem", A.linhas.ToString(), A.linhas, 120, 480) / 8) * 8; A.gente = Mathf.RoundToInt(Row("Nitidez das pessoas", A.gente + "x", A.gente, 1, 4)); A.bits = Mathf.RoundToInt(Row("Bits por cor", A.bits.ToString(), A.bits, 3, 8)); A.pontilhado = Row("Pontilhado", P(A.pontilhado), A.pontilhado, 0, 1);
-        A.neblina = Row("Neblina", P(A.neblina), A.neblina, 0, 1); A.neblinaPerto = Row("Neblina começa em", M(A.neblinaPerto), A.neblinaPerto, 0, 20); A.neblinaLonge = Row("Neblina fecha em", M(A.neblinaLonge), A.neblinaLonge, 4, 60);
-        A.brilho = Row("Brilho", P(A.brilho), A.brilho, .2f, 3); A.luzMinima = Row("Luz mínima", P(A.luzMinima), A.luzMinima, 0, 1); A.vhs = Row("Força do VHS", P(A.vhs), A.vhs, 0, 1); A.quadros = Mathf.RoundToInt(Row("Quadros dos bonecos", A.quadros + "/s", A.quadros, 8, 30));
-        if (Btn(new Rect(r.x + 28, r.yMax - 76, r.width - 56, 48), "VOLTAR AO PADRÃO", false)) { A = new PsxAjustes(); ch = true; } GUI.color = old; if (ch) { Save(inGame); foreach (var c in Object.FindObjectsByType<PsxCam>(FindObjectsSortMode.None)) c.Apply(); } return open;
-    }
 }
 
 /// Câmera de PS1: desenha em 240 linhas, amplia sem suavizar e põe os textos do cenário por cima, nítidos.
@@ -119,9 +103,12 @@ public class PsxCam : MonoBehaviour {
         if (!c) return; if (!kept) { kept = true; path = c.renderingPath; far = c.farClipPlane; back = c.backgroundColor; } var fx = GetComponent<Fx>(); if (fx) fx.enabled = !Psx.On;
         if (!letters) { letters = new GameObject("Letras").AddComponent<Camera>(); letters.transform.SetParent(transform, false); letters.cullingMask = 1 << Psx.Texto; letters.clearFlags = CameraClearFlags.Depth; letters.renderingPath = RenderingPath.Forward; letters.allowHDR = letters.allowMSAA = false; letters.depth = c.depth + 1; letters.nearClipPlane = c.nearClipPlane;
             folk = new GameObject("Gente").AddComponent<Camera>(); folk.transform.SetParent(transform, false); folk.cullingMask = 1 << Psx.Gente; folk.clearFlags = CameraClearFlags.SolidColor; folk.backgroundColor = Color.clear; folk.renderingPath = RenderingPath.VertexLit; folk.allowMSAA = false; folk.allowHDR = true; folk.nearClipPlane = c.nearClipPlane; folk.enabled = false; }
-        letters.enabled = false; if (Psx.On) { c.renderingPath = RenderingPath.VertexLit; c.depthTextureMode = DepthTextureMode.None; c.farClipPlane = letters.farClipPlane = folk.farClipPlane = Psx.A.neblina > .97f ? Mathf.Min(far, Psx.A.neblinaLonge + 1) : far; c.cullingMask = ~(1 << Psx.Texto | 1 << Psx.Gente); c.backgroundColor = new Color(Psx.Fog.r, Psx.Fog.g, Psx.Fog.b, 0); }
+        letters.enabled = false; if (Psx.On) { c.renderingPath = RenderingPath.VertexLit; c.depthTextureMode = DepthTextureMode.None; Far(); c.cullingMask = ~(1 << Psx.Texto | 1 << Psx.Gente); c.backgroundColor = new Color(Psx.Fog.r, Psx.Fog.g, Psx.Fog.b, 0); }
         else { c.renderingPath = path; c.farClipPlane = far; c.cullingMask = ~0; c.backgroundColor = back; c.depthTextureMode = DepthTextureMode.Depth; Shader.SetGlobalVector("_PsxFog", Vector4.zero); }
     }
+    /// O fim da vista acompanha a névoa, que muda com a lamparina.
+    void Far() { c.farClipPlane = letters.farClipPlane = folk.farClipPlane = Psx.A.neblina > .97f ? Mathf.Min(far, Psx.Longe + 1) : far; }
+    void OnPreCull() { if (Psx.On && kept && folk) Far(); }
     void OnPreRender() {
         Psx.Lights(c.transform.position, Psx.On ? c.farClipPlane : 20, false); int h = Psx.A.linhas, w = Mathf.Max(1, Mathf.RoundToInt(h * Screen.width / (float)Mathf.Max(1, Screen.height))); Psx.Push(w, h, Psx.On); if (!Psx.On) return;
         if (!low || low.width != w || low.height != h) { if (low) low.Release(); low = new RenderTexture(w, h, 24, RenderTextureFormat.ARGBHalf) { filterMode = FilterMode.Point, antiAliasing = 1, useMipMap = false }; low.Create(); }

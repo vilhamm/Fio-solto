@@ -6,7 +6,7 @@ using UnityEngine;
 
 public static class Builder {
     const string Scene = "Assets/Garagem.unity", Hall = "Assets/CorredorPSX.unity";
-    public const string Versao = "0.28";
+    public const string Versao = "0.29";
     static void Prepare() {
         EditorSceneManager.SaveScene(EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single), Scene);
         var h2 = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); new GameObject("Corredor").AddComponent<Corredor>(); EditorSceneManager.SaveScene(h2, Hall);
