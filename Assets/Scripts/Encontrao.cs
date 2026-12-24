@@ -5,8 +5,8 @@ using UnityEngine;
 public partial class Game {
     const float BlowAt = .5f, BlowReach = 1.5f, BlowPush = .9f; bool landed = true;
     /// Pega quem está logo à frente, na mesma altura e sem parede ou rack no meio.
-    public static bool Reaches(Vector3 from, float yaw, Vector3 to) {
-        var d = to - from; if (Mathf.Abs(d.y) > 1.2f) return false; d.y = 0; float len = d.magnitude; if (len > BlowReach) return false;
+    public static bool Reaches(Vector3 from, float yaw, Vector3 to, float mais = 0) {
+        var d = to - from; if (Mathf.Abs(d.y) > 1.2f) return false; d.y = 0; float len = d.magnitude; if (len > BlowReach + mais) return false;
         if (len > .1f && Vector3.Dot(d / len, Quaternion.Euler(0, yaw, 0) * Vector3.forward) < .5f) return false;
         return !Physics.Linecast(from + Vector3.up * 1.2f, to + Vector3.up * 1.2f, Player.Mask, QueryTriggerInteraction.Ignore);
     }
@@ -19,6 +19,7 @@ public partial class Game {
         var from = a ? a.goal : player.transform.position; float yaw = a ? a.yaw : player.transform.eulerAngles.y; bool any = false;
         int eu = a ? a.id : MyId;
         foreach (int id in Todos()) if (id != eu && Reaches(from, yaw, Onde(id))) any |= Acerta(id, Push(from, Onde(id), yaw), eu);
+        if (ChefeDePe && Reaches(from, yaw, chPos, ChefeAlcance)) { FereChefe(eu, chPos - from); any = true; }
         return any;
     }
     static Vector3 Push(Vector3 from, Vector3 to, float yaw) { var d = to - from; d.y = 0; return (d.magnitude > .1f ? d.normalized : Quaternion.Euler(0, yaw, 0) * Vector3.forward) * BlowPush; }

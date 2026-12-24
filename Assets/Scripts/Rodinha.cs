@@ -23,7 +23,7 @@ public partial class Mate {
     }
 }
 public partial class Boneco {
-    public Corpo Medidas => new Corpo { hip = la + lb + .08f, waist = waist - hipY, neck = neckY + .035f - waist, la = la, lb = lb, ua = ua, ub = ub, hipX = HipX, armX = ArmX, armY = ArmY, ankle = .08f, wide = big ? 1.38f : strong ? 1.12f : small ? 1.12f : 1, fat = big ? .26f : strong ? .17f : small ? .14f : 0, seat = big ? .19f : .15f };
+    public Corpo Medidas => new Corpo { hip = la + lb + .08f, waist = waist - hipY, neck = neckY + .035f - waist, la = la, lb = lb, ua = ua, ub = ub, hipX = HipX, armX = ArmX, armY = ArmY, ankle = .08f, wide = Gordo ? 1.5f : molde == "cattani" ? 1.08f : molde == "biel" ? .84f : big ? 1.38f : strong ? 1.12f : small ? 1.12f : 1, fat = Gordo ? .34f : molde == "cattani" ? .07f : big ? .26f : strong ? .17f : small ? .14f : 0, seat = Gordo ? .21f : molde == "biel" ? .11f : big ? .19f : .15f };
 }
 
 /// A roda de emotes (tecla Z), as falas em cima da cabeça de quem dança e a música.

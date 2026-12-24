@@ -1,4 +1,14 @@
-﻿FIO SOLTO - versão 0.27 (bairro novo refeito)
+﻿FIO SOLTO - versão 0.28 (chefe Gordão e três personagens)
+
+NOVO NA 0.28
+- Chefe Gordão: de vez em quando ele entra na fase, com o dobro do tamanho de um jogador, vai até os racks e arranca cabos ligados. Ele só vem depois de 30 cabos ligados.
+  Para derrubar, chegue perto e aperte V. Sozinho são 9 golpes, e cada amigo na sala soma mais 3. Bola de estopa e Olho voador valem um golpe, a Kombi vale três.
+  Cada golpe interrompe o que ele está arrancando. Cabo com velcro demora mais para sair.
+  Setas no chão mostram o caminho até ele, e a barra no alto mostra quantos golpes faltam e quantos cabos ele já tirou.
+  Derrubou: a turma toda ganha um prêmio e quem bateu ganha pontos. Se ninguém derrubar, ele tira no máximo 10 cabos (sozinho) e vai embora.
+  O cabo arrancado cai no chão perto do rack e pode ser ligado de novo.
+- Três personagens novos, pelo nome do jogador: Cattani, Biel e Gordao. É só visual: visão, alcance, velocidade e colisão são iguais para todos.
+- Para jogar com amigos, todos precisam estar na versão 0.28.
 
 NOVO NA 0.27
 - O bairro novo (salas 9 a 16) foi reconstruído em volta da Praça do Nó, em dois andares: seis salas embaixo, duas em cima, passarela, duas escadas e elevador para máquinas.

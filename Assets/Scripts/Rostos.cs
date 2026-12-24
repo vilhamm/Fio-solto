@@ -10,7 +10,7 @@ public class Look {
     public enum Glasses { Nada, Redondo, Quadrado, Escuro }
     public enum Hat { Nada, Bone, Touca }
     public Color skin = Hex(0xc68a62), hairColor = Hex(0x24160e), eyes = Hex(0x3a2212); public Color? beardColor, shirt, trousers, hatColor;
-    public Hair hair = Hair.Curto; public Beard beard; public Glasses glasses; public Hat hat; public bool earrings, smile, lowpoly, fringe, mole, psx, big, bald, strong, small; // small: metade da altura; strong: o molde musculoso; big: o molde largo do boneco PS1
+    public Hair hair = Hair.Curto; public Beard beard; public Glasses glasses; public Hat hat; public bool earrings, smile, lowpoly, fringe, mole, psx, big, bald, strong, small; public string molde = ""; // molde: cattani, biel, gordao, chefe; small: metade da altura; strong: o molde musculoso; big: o molde largo do boneco PS1
     /// 1 é o normal: largura do rosto, comprimento do rosto, queixo, nariz, sobrancelha, largura do corpo. tall em metros, de -0,08 a 0,08. rear: tamanho do bumbum, 0 é o normal e 1 é gigante.
     public float face = 1, length = 1, jaw = 1, nose = 1, brow = 1, wide = 1, tall, rear;
 
@@ -21,9 +21,14 @@ public class Look {
         ["Biassi"] = new Look { psx = true, bald = true }, // o molde comum, careca, em Biassi.cs
         ["Willian"] = new Look { psx = true, strong = true, wide = 1.36f }, // o molde musculoso, de cabelo alto e barba, em Willian.cs
         ["Trevisol"] = new Look { psx = true, small = true }, // metade da altura e a mesma largura, em Trevisol.cs
+        ["Cattani"] = new Look { psx = true, molde = "cattani", wide = 1.2f }, // cabelo espetado, barba rente e moletom, em Cattani.cs
+        ["Biel"] = new Look { psx = true, molde = "biel", wide = .74f }, // bem magro, cabelo comprido, óculos e gravata, em Biel.cs
+        ["Gordao|Gordão"] = new Look { psx = true, molde = "gordao", wide = 1.56f }, // roupa branca de frigorífico, em Gordao.cs
         // ["Fulano|Fulaninho"] = new Look { hair = Hair.Topete, beard = Beard.Cheia, glasses = Glasses.Quadrado, skin = Hex(0xd9a07a), tall = .04f },
     });
 
+    /// O Gordão que aparece na fase: não é um nome que alguém possa escolher.
+    public static readonly Look Chefe = new Look { psx = true, molde = "chefe", wide = 1.56f };
     public static Color Hex(int h) => new Color((h >> 16 & 255) / 255f, (h >> 8 & 255) / 255f, (h & 255) / 255f);
     static Dictionary<string, Look> Table(Dictionary<string, Look> d) { var o = new Dictionary<string, Look>(); foreach (var p in d) foreach (var n in p.Key.Split('|')) o[Key(n)] = p.Value; return o; }
     public static void Add(string names, Look l) { foreach (var n in names.Split('|')) People[Key(n)] = l; }

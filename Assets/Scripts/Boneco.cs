@@ -5,6 +5,8 @@ using UnityEngine;
 public partial class Boneco {
     public enum Modo { Parado, Andar, Atacar }
     public const float Hip = .93f, La = .44f, Lb = .41f, Ua = .29f, Ub = .25f, Golpe = 1.25f; const float Waist = .97f, NeckY = 1.5f;
+    /// Molde com nome: cattani, biel, gordao ou chefe (o Gordão que aparece na fase). Vazio usa os moldes antigos.
+    public readonly string molde = ""; public bool Gordo => molde == "gordao" || molde == "chefe";
     public Transform root, body, chest, head; public readonly Transform[] thigh = new Transform[2], shin = new Transform[2], boot = new Transform[2], arm = new Transform[2], fore = new Transform[2];
     public static string Rosto = "psx_rosto";
     static readonly Dictionary<string, Mesh> kept = new Dictionary<string, Mesh>();
@@ -66,8 +68,8 @@ public partial class Boneco {
     static readonly Rect Camisa = new Rect(0, 0, 64, 64), Calca = new Rect(64, 0, 64, 64), Braco = new Rect(0, 64, 32, 64), Mao = new Rect(33, 66, 30, 28), Pele = new Rect(32, 96, 32, 32), Couro = new Rect(64, 96, 64, 32);
     static Transform Put(Transform t, string key, System.Func<Mesh> f, string pic, bool two = false) { var g = new GameObject(key); g.transform.SetParent(t, false); g.AddComponent<MeshFilter>().sharedMesh = Keep(key, f); g.AddComponent<MeshRenderer>().sharedMaterial = Psx.Skin(pic, two); return g.transform; }
 
-    public Boneco(Transform parent, bool big = false, bool bald = false, bool strong = false, bool small = false) {
-        root = parent; if (big) { Big(); return; } if (strong) { Strong(); return; } if (small) { Small(); return; } Transform J(string n, Transform p) { var t = new GameObject(n).transform; t.SetParent(p, false); return t; } string C = bald ? "bia_corpo" : "psx_corpo"; body = J("Corpo", root); chest = J("Tronco", body); head = J("Cabeca", root);
+    public Boneco(Transform parent, bool big = false, bool bald = false, bool strong = false, bool small = false, string molde = "") {
+        root = parent; this.molde = molde; if (molde == "cattani") { Cattani(); return; } if (molde == "biel") { Biel(); return; } if (Gordo) { Gordao(molde == "chefe"); return; } if (big) { Big(); return; } if (strong) { Strong(); return; } if (small) { Small(); return; } Transform J(string n, Transform p) { var t = new GameObject(n).transform; t.SetParent(p, false); return t; } string C = bald ? "bia_corpo" : "psx_corpo"; body = J("Corpo", root); chest = J("Tronco", body); head = J("Cabeca", root);
         Put(body, "Quadril", () => Loft("Quadril", Calca, 10, 1.02f, 0, 0, .186f, .132f, .95f, 0, -.004f, .206f, .142f, .87f, 0, -.006f, .206f, .138f, .80f, 0, 0, .13f, .09f), C);
         if (!bald) foreach (int s in new[] { -1, 1 }) { float x = s * .092f; Put(body, "Gluteo" + s, () => Loft("Gluteo", Calca, 10, .965f, x, -.060f, .070f, .070f, .915f, x, -.080f, .098f, .104f, .865f, x, -.110f, .120f, .148f, .805f, x, -.120f, .124f, .160f, .745f, x, -.098f, .112f, .130f, .695f, x, -.055f, .078f, .078f), C); }
         if (bald) Bald(); else Put(chest, "Camiseta", () => Loft("Camiseta", Camisa, 10, .510f, 0, -.012f, .090f, .070f, .490f, 0, -.012f, .140f, .086f, .455f, 0, -.012f, .198f, .102f, .37f, 0, -.004f, .214f, .126f, .24f, 0, .008f, .210f, .144f, .11f, 0, .020f, .216f, .164f, .0f, 0, -.008f, .220f, .186f, -.085f, 0, -.036f, .226f, .206f), C);

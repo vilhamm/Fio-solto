@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// O molde largo do boneco PS1: Nikinho, com o rosto da foto, barba, chapéu de palha de aba larga, camiseta comprida e bermuda florida.
 public partial class Boneco {
-    bool big; public float HipX => big ? .138f : strong ? .108f : .092f;
+    bool big; public float HipX => Gordo ? .156f : molde == "cattani" ? .098f : molde == "biel" ? .058f : big ? .138f : strong ? .108f : .092f;
     static readonly float[] NikW = { 38, 0, 50, 110, 100, 215, 180, 290, 300, 322, 450, 334, 600, 336, 750, 336, 880, 328, 980, 306, 1060, 276, 1130, 232, 1190, 165, 1225, 95, 1238, 30 };
     static readonly float[] NikF = { 38, 0, 90, 44, 170, 72, 270, 88, 380, 93, 492, 96, 584, 91, 660, 94, 748, 96, 792, 95, 825, 97, 862, 101, 905, 99, 962, 99, 1045, 99, 1125, 103, 1185, 93, 1222, 70, 1238, 30 };
     const float Brim = .197f; static readonly float[] CrownX = { .19f, .086f, .23f, .081f, .256f, .070f, .270f, .050f, .278f, .022f }, CrownZ = { .19f, .106f, .23f, .099f, .256f, .085f, .270f, .060f, .278f, .026f };

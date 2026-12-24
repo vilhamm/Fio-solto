@@ -11,7 +11,7 @@ public class Boca : MonoBehaviour {
     public bool Talking => src && src.isPlaying; public bool Busy => Talking || making || texts.Count > 0 || !ready.IsEmpty;
     public static Boca Of(GameObject g, string name, float height, bool own) {
         var b = g.GetComponentInChildren<Boca>(true); if (b && b.whose == name) return b; if (b) Destroy(b.gameObject); // trocou de nome: a voz é outra
-        var t = new GameObject("Boca").transform; t.SetParent(g.transform, false); t.localPosition = new Vector3(0, height, 0); b = t.gameObject.AddComponent<Boca>(); var k = Look.Of(name); b.own = own; b.whose = name; b.tom = Voz.TomDe(name, k.big, k.strong, k.small);
+        var t = new GameObject("Boca").transform; t.SetParent(g.transform, false); t.localPosition = new Vector3(0, height, 0); b = t.gameObject.AddComponent<Boca>(); var k = Look.Of(name); b.own = own; b.whose = name; b.tom = Voz.TomDe(name, k.big || k.molde == "gordao", k.strong, k.small);
         var s = b.src = t.gameObject.AddComponent<AudioSource>(); s.playOnAwake = false; s.spatialBlend = own ? 0 : .8f; s.rolloffMode = AudioRolloffMode.Linear; s.minDistance = 4; s.maxDistance = 75; s.dopplerLevel = 0; s.priority = 20; return b;
     }
     public void Say(string s) { if (texts.Count < MostWaiting) texts.Enqueue(s); }
