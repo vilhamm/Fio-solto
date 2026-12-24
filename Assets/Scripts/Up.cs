@@ -34,7 +34,7 @@ public class Up {
         A(U.Par, 0, 2, 1, "Par casado", U.Cinto, 3, X(85 * G, 1, 1), "Segure as duas pontas do mesmo cabo. O par ocupa um lugar só.", l => l == 0 ? "uma ponta por cabo" : "as duas pontas contam como uma");
         A(U.Vara, 0, 1, 2, "Vara de pescar cabo", U.Luva, 2, X(7 * M, 11, 4), "Alcance pontas e portas de mais longe.", l => "+" + N(l * .75) + " m de alcance");
         A(U.Pregador, 0, 3, 0, "Pregador de varal", U.Pregador, 0, X(45 * K, 12, 2), "Prenda pontas na camisa. Mais um lugar por nível, logo no começo do serviço.", l => l == 0 ? "sem pregador" : "+" + l + (l == 1 ? " lugar" : " lugares"));
-        A(U.Bracada, 0, 3, 1, "Braçada", U.Pregador, 2, X(9 * M, 14, 3), "Um toque pega também pontas vizinhas sem nó, primeiro as do mesmo rack. Segure Ctrl para pegar só uma.", l => l == 0 ? "uma ponta por toque" : "até " + (1 + Armful[l]) + " pontas por toque");
+        A(U.Bracada, 0, 3, 1, "Braçada", U.Pregador, 2, X(9 * M, 14, 3), "Um toque pega também pontas vizinhas sem nó, só da mesma sala. Segure Ctrl para pegar só uma.", l => l == 0 ? "uma ponta por toque" : "até " + (1 + Armful[l]) + " pontas por toque");
         A(U.Mochila, 0, 2, 2, "Mochila de escola", U.Cinto, 2, X(150 * M, 13, 4), "Mais dois lugares por nível, nas costas. O que vai na mochila pesa metade.", l => l == 0 ? "sem mochila" : "+" + 2 * l + " lugares");
         A(U.Elastico, 0, 3, 2, "Elástico de dinheiro", U.Mochila, 1, X(900 * M, 9, 4), "Junta pontas que vão para o mesmo rack. O maço ocupa um lugar só.", l => l == 0 ? "sem maço" : "maço de " + Loop[l] + (l > 3 ? ", basta ser a mesma sala" : ", mesmo rack"));
         A(U.Croche, 0, 0, 3, "Paciência de crochê", U.Croche, 0, X(2.2 * M, 7, 5), "Nós mais fáceis, e parte dos cabos do monte já sai sem nó.", l => "zona " + Pc(l * 20) + ", nós −" + l * 15 + "%");
@@ -44,7 +44,7 @@ public class Up {
         A(U.Cinta, 0, 0, 2, "Cinta de carregador", U.Luva, 3, X(320 * M, 22, 3), "Segura as costas: pontas pesam menos e máquina no colo quase não atrasa.", l => l == 0 ? "sem cinta" : "peso −" + l * 8 + "%, com máquina anda a " + (80 + l * 7 > 100 ? 100 : 80 + l * 7) + "%");
         // Bancada: o que vai na mão
         A(U.Rastelo, 1, 0, 0, "Rastelo de quintal", U.Rastelo, 0, X(230 * M, 14, 3), "Puxa vários cabos do monte para o chão.", l => l == 0 ? "sem rastelo" : Rake[l] + " cabos por puxada");
-        A(U.Ima, 1, 1, 0, "Ímã de alto-falante", U.Rastelo, 1, X(24 * G, 5, 3), "Puxa só cabos de uma sala. [R] troca a sala.", l => l == 0 ? "sem ímã" : 2 * l + " cabos, a " + N(4 + .5 * l) + " m");
+        A(U.Ima, 1, 1, 0, "Ímã de alto-falante", U.Rastelo, 1, X(24 * G, 5, 3), "Puxa só cabos de uma sala. [R] abre a tela para escolher qual.", l => l == 0 ? "sem ímã" : 2 * l + " cabos, a " + N(4 + .5 * l) + " m");
         A(U.Feira, 1, 2, 0, "Carrinho de feira", U.Ima, 1, X(55 * G, 4, 3), "Empurre o carrinho e leve mais pontas.", l => "+" + l * 5 + " pontas");
         A(U.Andaime, 1, 3, 3, "Andaime de rodinha", U.Andaime, 0, X(3.4 * G, 12, 2), "Suba até as lâmpadas queimadas. Cada sala bem iluminada rende mais.", l => l == 0 ? "sem andaime" : "sobe " + N(Climb[l]) + " m, luz nova " + Pc(l * 4));
         A(U.Maleta, 1, 0, 1, "Maleta de conserto", U.Maleta, 0, X(250 * K, 42, 3), "Conserta racks e reforça geradores.", l => l == 0 ? "sem maleta" : "defeitos até nível " + l);
@@ -76,9 +76,9 @@ public class Up {
         A(U.Solar, 2, 2, 3, "Placa de sol", U.Reforco, 1, Y(4 * G, 6, 6), "Energia do telhado: cada sala ganha luz antes de ligar gerador.", l => (12 + 6 * l) + " kW de graça por sala");
         A(U.Disjuntor, 2, 3, 3, "Disjuntor novo", U.Solar, 1, Y(90 * G, 6, 3), "Aguenta mais tempo acima do limite. No nível 3 ele se religa sozinho.", l => "cai em " + (45 + 20 * l) + " s" + (l > 2 ? ", volta sozinho" : ""));
         // Vizinhança: quem ajuda
-        A(U.Teleferico, 3, 0, 0, "Teleférico", U.Teleferico, 0, X(650 * M, 6, 4), "Ponha as pontas num funil, no pátio ou na rua: ele leva cada uma até o rack certo.", l => l == 0 ? "sem teleférico" : N(Cable[l]) + " m/s, até " + 6 * l + " pontas");
-        A(U.Zeca, 3, 1, 0, "Zeca, o braço", U.Teleferico, 1, X(1.5 * G, 9, 4), "Mora no teto. Pega o que o teleférico entrega e liga na porta.", l => l == 0 ? "Zeca de folga" : N(Arm.Speed[l]) + " m/s" + (l > 2 ? ", descida rápida" : ""));
-        A(U.Rodolfo, 3, 0, 1, "Rodolfo, o rodo", U.Rodolfo, 0, X(540 * M, 8, 4), "Procura a pior sujeira do prédio e limpa sozinho.", l => l == 0 ? "Rodolfo na caixa" : "força ×" + l);
+        A(U.Teleferico, 3, 0, 0, "Teleférico", U.Teleferico, 0, X(650 * M, 6, 4), "Uma máquina só, você põe onde quiser. Os trilhos vão até cada sala e largam o cabo no chão da sala certa. O motor esquenta.", l => l == 0 ? "sem teleférico" : N(Cable[l]) + " m/s, até " + 6 * l + " pontas");
+        A(U.Zeca, 3, 1, 0, "Zeca, o braço", U.Teleferico, 1, X(1.5 * G, 9, 4), "Mora no teto. Pega do chão o que o teleférico entregou e liga na porta.", l => l == 0 ? "Zeca de folga" : N(Arm.Speed[l]) + " m/s" + (l > 2 ? ", descida rápida" : ""));
+        A(U.Rodolfo, 3, 0, 1, "Rodolfo, o rodo", U.Rodolfo, 0, X(540 * M, 8, 4), "Limpa a pior sujeira do prédio e faz ronda nas salas.", l => l == 0 ? "Rodolfo na caixa" : "força ×" + l);
         A(U.Mutirao, 3, 0, 2, "Mutirão", U.Mutirao, 0, X(16 * M, 14, 4), "Os vizinhos veem você trabalhar e ligam um cabo inteiro por conta deles.", l => l == 0 ? "ninguém veio ainda" : "1 cabo a cada " + Help[l] + " que você liga");
         A(U.Novela, 3, 1, 2, "Horário nobre", U.Mutirao, 1, X(180 * M, 11, 4), "A cada 4 minutos uma sala acesa vira o assunto do bairro e rende o dobro.", l => l == 0 ? "sem audiência" : (30 + 15 * l) + " s valendo o dobro");
         A(U.Fiado, 3, 0, 3, "Caderneta de fiado", U.Fiado, 0, X(85 * M, 28, 3), "Dona Cida anota: compre agora e pague com o sinal que entrar. Sem juros.", l => l == 0 ? "só à vista" : "até " + N(Credit[l]) + " min de sinal fiado");

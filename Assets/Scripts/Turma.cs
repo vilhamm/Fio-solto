@@ -3,17 +3,18 @@ using UnityEngine;
 
 /// Outro jogador na mesma sala: o que ele carrega, onde está e o boneco dele.
 public partial class Mate : MonoBehaviour {
+    public int carryLv; // reforço da máquina que está na mão
     public int id; public string nick; public Link link; public List<Plug> held = new List<Plug>(); public int tool, carry, magnet; public Machine moving; public bool ctrl, wet; public Vehicle ride; public float height;
     public Vector3 goal; public float yaw, pitch; public Transform eye, guide; bool placed; /* guide: os olhos de quem joga aqui, quando o boneco é o dele */ float gait, amount, tilt; public Look look; List<Mesh> own;
     // o que já foi mandado para ele (só no computador do dono da sala)
-    public readonly Dictionary<string, byte[]> sent = new Dictionary<string, byte[]>(); public int[] cab, dirt, rest; public float tD, tR; public readonly Freio talk = new Freio(), renames = new Freio(); public string said = ""; public float saidT = -99;
+    public readonly Dictionary<string, byte[]> sent = new Dictionary<string, byte[]>(); public int[] cab, dirt, rest; public float tD, tR, tT; public readonly Freio talk = new Freio(), renames = new Freio(); public string said = ""; public float saidT = -99;
     static readonly Color[] Tints = { new Color(.95f, .42f, .1f), new Color(.16f, .48f, .92f), new Color(.2f, .68f, .3f), new Color(.86f, .26f, .58f), new Color(.93f, .74f, .08f), new Color(.48f, .3f, .85f), new Color(.05f, .66f, .68f), new Color(.62f, .4f, .24f) };
     public static Color TintOf(int id) => Tints[Mathf.Clamp(id - 1, 0, 7)]; public Color Tint => TintOf(id);
 
     class Limb { public Transform a, b; public float la, lb;
         /// Dobra o membro para a ponta chegar em t, com o joelho ou cotovelo virado para onde.
         public Vector3 Bend(Vector3 s, Vector3 t, Vector3 to) { var d = t - s; float L = Mathf.Clamp(d.magnitude, .08f, la + lb - .002f); d = d.sqrMagnitude < 1e-6f ? Vector3.down : d.normalized; float c = Mathf.Clamp((la * la + L * L - lb * lb) / (2 * la * L), -1, 1); var o = Vector3.ProjectOnPlane(to, d).normalized; var k = s + d * (la * c) + o * (la * Mathf.Sqrt(1 - c * c)); t = s + d * L; a.position = s; a.rotation = Quaternion.FromToRotation(Vector3.down, k - s); b.position = k; b.rotation = Quaternion.FromToRotation(Vector3.down, t - k); return t; } }
-    readonly Limb[] legs = new Limb[2], arms = new Limb[2]; readonly Transform[] feet = new Transform[2], palms = new Transform[2]; Transform body, head; readonly GameObject[] tools = new GameObject[7]; GameObject jet; readonly GameObject[] load = new GameObject[3];
+    readonly Limb[] legs = new Limb[2], arms = new Limb[2]; readonly Transform[] feet = new Transform[2], palms = new Transform[2]; Transform body, head; readonly GameObject[] tools = new GameObject[7]; GameObject jet; readonly GameObject[] load = new GameObject[4];
 
     public static Mate Make(int id, string nick, Vector3 at) {
         var m = new GameObject("Vizinho " + id).AddComponent<Mate>(); m.id = id; m.nick = nick; m.look = Look.Of(nick); m.goal = at; m.transform.position = at; m.Model(); return m;
@@ -64,7 +65,7 @@ public partial class Mate : MonoBehaviour {
     public void Freeze() { enabled = false; if (psx != null) { psx.Pose(Boneco.Modo.Parado, 0, 0); psx.head.localRotation = Quaternion.identity; } else Stand(false, 1); }
     void Show() {
         bool cart = ride && ride.kind == U.Feira; for (int i = 0; i < tools.Length; i++) if (tools[i] && tools[i].activeSelf != (i == tool && carry == 0 && !cart && Dancing == 0)) tools[i].SetActive(!tools[i].activeSelf);
-        for (int k = 1; k < 3; k++) { if (carry == k && !load[k]) { load[k] = new GameObject("Carga"); load[k].transform.SetParent(transform, false); load[k].transform.localPosition = new Vector3(0, look.small ? .30f : .62f, look.small ? .60f : .72f); World.Model(load[k].transform, k, false); } if (load[k] && load[k].activeSelf != (carry == k)) load[k].SetActive(carry == k); }
+        for (int k = 1; k < 4; k++) { if (carry == k && !load[k]) { load[k] = new GameObject("Carga"); load[k].transform.SetParent(transform, false); load[k].transform.localPosition = new Vector3(0, look.small ? .30f : .62f, look.small ? .60f : .72f); World.Model(load[k].transform, k, false); if (k == 3) load[k].transform.localScale = Vector3.one * .62f; } if (load[k] && load[k].activeSelf != (carry == k)) load[k].SetActive(carry == k); }
     }
     /// Posição nova que chegou pela rede.
     public void Pose(Vector3 p, float y, float pt) { goal = p; yaw = y; pitch = Mathf.Clamp(pt, -85, 85); if (!placed || (p - transform.position).sqrMagnitude > 16) { placed = true; transform.position = p; transform.rotation = Quaternion.Euler(0, y, 0); tilt = pitch; } }

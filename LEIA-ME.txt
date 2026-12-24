@@ -1,4 +1,20 @@
-﻿FIO SOLTO - versão 0.25 (três saves)
+﻿FIO SOLTO - versão 0.26 (salas diferentes)
+
+NOVO NA 0.26
+- Cada uma das 16 salas tem uma novidade só dela, com outra arrumação de racks e um desenho no chão da entrada. Um cartão explica quando a sala abre.
+  1 Zapzum: o telefone toca. 2 Vidrada: estreia no telão. 3 a gata fofoqueira. 4 Trocado Já: chove moeda.
+  5 Nuvem da Nair: tempestade e para-raios. 6 Novelei: refletor no rack em cartaz. 7 Arena Lagada: partida contra a rival. 8 Fuça-Fuça: quente ou frio, atrás do cabo dourado.
+  9 Fominha: entrega de marmita. 10 Carona Torta: carro que leva você a outra sala. 11 Toca Fita: ligar cabos no ritmo. 12 prova surpresa.
+  13 Comprei Sem Ver: caixa misteriosa. 14 Postinho: sequência de cores. 15 estátua. 16 maior ou menor.
+- Teleférico: agora é um só. Você põe onde quiser e os trilhos se montam sozinhos até as salas abertas. Mire nele para ver quantas pontas cabem e a temperatura do motor.
+  Quanto mais cabo ele leva, mais esquenta, e o calor chega nas salas próximas. As pontas caem soltas no chão da sala certa.
+- Inventário (tecla I): gerador, ventilador e teleférico comprados ficam guardados até você usar. X guarda a máquina que está na mão.
+- O monte que acaba deixa o chão limpo.
+- O robô aspirador desvia dos obstáculos e se solta sozinho quando prende.
+- Braçada: com um cabo na mão, só pega cabos da mesma sala.
+- Ímã: aperte R com ele na mão para abrir a tela e escolher de qual sala puxar os cabos.
+- O progresso continua valendo. Máquinas que não cabem mais no lugar antigo mudam de lugar ou vão para o inventário.
+- Para jogar com amigos, todos precisam estar na versão 0.26.
 
 NOVO NA 0.25
 - Três saves: no menu, TROCAR DE SAVE mostra os três galpões, com cabos ligados, sinal, tempo de jogo e a última data. JOGAR abre sozinho, ABRIR ONLINE abre a sala com aquele save.
@@ -125,8 +141,8 @@ Tirar um cabo da porta: mire na porta e aperte X. Com as mãos vazias, Q ou bot�
 E ou clique também tiram, mas só enquanto você não tem velcro ou com uma ponta só ligada.
 VELCRO: com a ferramenta 7 ou a mão, segure E ou clique numa das pontas. Prende o cabo inteiro.
 Depois de comprar o velcro, cabo ligado só sai com X (ou Q e botão direito com a mão livre).
-1 a 7 ou roda do mouse: ferramentas | R: modo do ímã e da mangueira
-E no computador do pátio: vendinha | Z emotes | C central | M planta | T óculos de calor | G café | F largar veículo | Enter conversar | Esc menu
+1 a 7 ou roda do mouse: ferramentas | R: escolher a sala do ímã, girar a mangueira
+E no computador do pátio: vendinha | Z emotes | I inventário | C central | M planta | T óculos de calor | G café | F largar veículo | Enter conversar | Esc menu
 F3: liga e desliga o contador de FPS. "mín" é o momento mais lento do último meio segundo.
 
 PEDIDOS DOS VIZINHOS
@@ -141,8 +157,8 @@ Mire na caixa e segure E para abrir. Só depois disso o item vale.
 Habilidades e serviços (Paciência de crochê, Embalo, Mutirão e parecidos) valem na hora.
 
 GERADORES E VENTILADORES
-Pegue no palete da entrega e ponha onde quiser. A ficha amarela mostra a eficiência antes.
-Roda gira | R gira 45 graus | E ou clique põe | Q devolve
+Compradas e abertas, vão para o inventário (I). Tire de lá e ponha onde quiser. A ficha amarela mostra a eficiência antes.
+Roda gira | R gira 45 graus | E ou clique põe | Q devolve | X guarda no inventário
 Gerador: até 4 m de cabo do quadro de luz rende 100%. Depois perde 4% por metro.
 Perto demais de um rack, o motor esquenta o rack.
 Ventilador: aponte as setas para os racks. Também pode ir em cima de um rack.
@@ -153,7 +169,7 @@ Pregador de varal: mais 1 lugar por nível, barato, para o começo.
 Cinto de ferramentas: mais 1 lugar por nível.
 Mochila de escola: mais 2 lugares por nível, e o que vai nela pesa metade.
 Elástico de dinheiro: pontas do mesmo rack viram um maço e ocupam um lugar só.
-Braçada: um toque pega várias pontas vizinhas. Segure Ctrl para pegar só uma.
+Braçada: um toque pega várias pontas vizinhas, sempre da mesma sala. Segure Ctrl para pegar só uma.
 Segure Q para largar tudo de uma vez.
 
 São dois galpões, com 16 salas, 96 racks e 960 cabos espalhados em vários montes. O segundo abre com 440 ligações.

@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// Um monte de cabos: lugar, tamanho e quanto ainda resta dele.
 public class Pile {
-    public Vector3 at; public float R, peak, k = 1, goal = 1; public int n; public Transform t; public bool single;
+    public Vector3 at; public float R, peak, k = 1, goal = 1; public int n; public Transform t; public bool single, gone;
     public float Y(float r) { float q = r / R; return q >= 1 ? 0 : peak * (1 - q * q) * (1 - .25f * q); }
 }
 
@@ -59,24 +59,24 @@ public static partial class World {
 
     static void MakeSector(Game g, int s) {
         var root = new GameObject("Sala " + (s + 1)).transform; root.SetParent(Root, false); root.localPosition = RoomAt(s); var sec = root.gameObject.AddComponent<Sector>(); sec.index = s; g.sectors.Add(sec); Color sc = SecCol[s];
-        Material tile = Mat(Color.Lerp(new Color(.40f, .40f, .39f), sc, .05f), .62f, null, .05f, 3), beam = Mat(new Color(.20f, .24f, .28f), .45f, null, .5f), tray = Mat(new Color(.5f, .53f, .56f), .55f, null, .8f, 4), band = Mat(sc * .55f, .35f);
-        Box(root, new Vector3(0, .003f, 6.5f), new Vector3(12.8f, .014f, 12.8f), tile, false, .003f, false); Box(root, new Vector3(0, .012f, 0), new Vector3(3.3f, .014f, .5f), band, false, .003f, false); foreach (int k in new[] { -1, 1 }) { Box(root, new Vector3(k * 1.36f, .012f, 8.2f), new Vector3(.08f, .012f, 5.6f), band, false, .003f, false); Box(root, new Vector3(k * 6.4f, 1.5f, 6.5f), new Vector3(.03f, .22f, 12.8f), band, false, .006f); }
+        Material tile = Mat(Color.Lerp(new Color(.40f, .40f, .39f), sc, s == 0 ? .05f : .2f), .62f, null, .05f, 3), beam = Mat(new Color(.20f, .24f, .28f), .45f, null, .5f), tray = Mat(new Color(.5f, .53f, .56f), .55f, null, .8f, 4), band = Mat(sc * .55f, .35f);
+        Box(root, new Vector3(0, .003f, 6.5f), new Vector3(12.8f, .014f, 12.8f), tile, false, .003f, false); Box(root, new Vector3(0, .012f, 0), new Vector3(3.3f, .014f, .5f), band, false, .003f, false); for (int i = 0; i < PerRoom; i++) { var at = RackAt(s, i, out float yw); Box(root, at + new Vector3(yw < 0 ? .14f : -.14f, .012f, 0), new Vector3(.08f, .012f, 1.8f), band, false, .003f, false); } foreach (int k in new[] { -1, 1 }) { Box(root, new Vector3(k * 6.4f, 1.5f, 6.5f), new Vector3(.03f, .22f, 12.8f), band, false, .006f); }
         // ventoinhas, luz ambiente da sala, lâmpadas compridas do corredor e luz vermelha de sala sem energia
         var fan = new Material(Resources.Load<Shader>("FioFan")); fan.SetColor("_Color", sc); Psx.Dress(fan, "FioFan"); fans.Add(fan); sec.fan = fan;
         Light Fill(Vector3 p, Color c, float range, float power) { var l = new GameObject("Luz ambiente").AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.localPosition = p; l.type = LightType.Point; l.color = c; l.range = range; l.intensity = power; l.shadows = LightShadows.None; return l; }
-        var warm = new Color(1, .80f, .58f); foreach (float z in new[] { 6.6f, 9.9f }) sec.fill.Add(Fill(new Vector3(0, 2.75f, z), new Color(1, .95f, .87f), 5, 1.15f));
+        var warm = new Color(1, .80f, .58f); foreach (float z in new[] { 6.6f, 9.9f }) sec.fill.Add(Fill(new Vector3(Shape[s] == 2 ? z < 8 ? -2.3f : 2.3f : Shape[s] == 1 ? -.35f : 0, 2.75f, Shape[s] == 2 ? 8.2f : z), Color.Lerp(new Color(1, .95f, .87f), sc, s == 0 ? 0 : .3f), Shape[s] == 0 ? 5 : 6, 1.15f));
         foreach (int k in new[] { -1, 1 }) {
-            sec.fill.Add(Fill(new Vector3(k * 5.5f, 2.75f, 6.6f), warm, 7, 2)); Box(root, new Vector3(k * 6.36f, 2.55f, 6.6f), new Vector3(.08f, .34f, .16f), beam, false, .03f); fix = false; var sc2 = Part(root, Geo.Lathe(20, 0, -.13f, .07f, -.12f, .115f, -.06f, .12f, .02f, .11f, .1f, 0, .1f), new Vector3(k * 6.24f, 2.55f, 6.6f), Mat(Color.black), false); sec.tubes.Add(sc2.GetComponent<Renderer>());
+            sec.fill.Add(Fill(new Vector3(k * 5.5f, 2.75f, 6.6f), s == 0 ? warm : Color.Lerp(warm, sc, .4f), 7, 2)); Box(root, new Vector3(k * 6.36f, 2.55f, 6.6f), new Vector3(.08f, .34f, .16f), beam, false, .03f); fix = false; var sc2 = Part(root, Geo.Lathe(20, 0, -.13f, .07f, -.12f, .115f, -.06f, .12f, .02f, .11f, .1f, 0, .1f), new Vector3(k * 6.24f, 2.55f, 6.6f), Mat(Color.black), false); sec.tubes.Add(sc2.GetComponent<Renderer>());
             for (int i = 0; i < 2; i++) { var tp = new Vector3(k * .62f, 3.04f, 6.75f + i * 2.9f); fix = true; Box(root, tp + Vector3.up * .05f, new Vector3(.13f, .05f, 2.6f), tray, false, .02f); fix = false; var tu = Part(root, Geo.Cyl(.02f, 2.45f, .006f), tp, Mat(Color.black), false); tu.localRotation = Quaternion.Euler(90, 0, 0); sec.tubes.Add(tu.GetComponent<Renderer>()); }
             fix = true;
         }
         sec.alarm = Fill(new Vector3(0, 2.9f, .7f), new Color(1, .13f, .07f), 7, 2.4f); Part(root, Geo.Cyl(.1f, .05f), new Vector3(0, 3.35f, .125f), beam, false).localRotation = Quaternion.Euler(90, 0, 0); fix = false; var al = Part(root, Geo.Lathe(18, .075f, 0, .075f, .05f, .05f, .09f, 0, .105f), new Vector3(0, 3.35f, .14f), Mat(Color.black), false); al.localRotation = Quaternion.Euler(90, 0, 0); sec.alarmLens = al.GetComponent<Renderer>(); fix = true;
         var rp = new GameObject("Reflexo da sala").AddComponent<ReflectionProbe>(); rp.transform.SetParent(root, false); rp.transform.localPosition = new Vector3(0, 2.1f, 3.4f); rp.center = new Vector3(0, 1.5f, 3.1f); rp.size = new Vector3(13, 7.2f, 13); rp.importance = 2; rp.blendDistance = .6f; rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime; rp.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting; rp.resolution = 128; rp.hdr = true; rp.boxProjection = true; rp.nearClipPlane = .2f; rp.farClipPlane = 40; rp.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.SolidColor; rp.backgroundColor = new Color(.05f, .055f, .065f); roomProbes.Add(rp);
         // corredor: três racks de cada lado, um de frente para o outro
-        for (int i = 0; i < PerRoom; i++) MakeRack(g, sec, root, new Vector3(i % 2 == 0 ? -1.5f : 1.5f, 0, 6.45f + i / 2 * 1.76f), i % 2 == 0 ? -90 : 90, s * PerRoom + i);
+        for (int i = 0; i < PerRoom; i++) { var at = RackAt(s, i, out float yw); MakeRack(g, sec, root, at, yw, s * PerRoom + i); }
         // calha no alto e escadinhas entre os racks
         foreach (int k in new[] { -1, 1 }) Box(root, new Vector3(k * .24f, TrayY + .07f, 8.2f), new Vector3(.025f, .16f, 5.8f), tray, false, .005f); for (int k = 0; k < 15; k++) Box(root, new Vector3(0, TrayY, 5.4f + k * .4f), new Vector3(.48f, .02f, .06f), tray, false, .004f); foreach (float z in new[] { 5.5f, 8.2f, 10.9f }) foreach (int k in new[] { -1, 1 }) Cyl(root, new Vector3(k * .24f, TrayY, z), new Vector3(k * .24f, HY, z), .012f, tray);
-        for (int i = 0; i < 3; i++) foreach (int k in new[] { -1, 1 }) { float z = 6.45f + i * 1.76f + .88f * (k < 0 ? 1 : -1); Box(root, new Vector3(k * .88f, TrayY, z), new Vector3(1.28f, .02f, .14f), tray, false, .004f); foreach (int e in new[] { -1, 1 }) Box(root, new Vector3(k * 1.56f, 1.7f, z + e * .06f), new Vector3(.03f, 3.3f, .02f), tray, false, .004f); }
+        for (int i = 0; i < PerRoom; i++) { var at = RackAt(s, i, out float yw); int k = at.x < 0 ? -1 : 1, o = yw < 0 ? 1 : -1; float z = at.z + .88f * o, far = Mathf.Abs(at.x) + (k == o ? .12f : .02f); Box(root, new Vector3(k * (.24f + far) / 2, TrayY, z), new Vector3(far - .24f, .02f, .14f), tray, false, .004f); foreach (int e in new[] { -1, 1 }) Box(root, new Vector3(at.x - o * .06f, 1.7f, z + e * .06f), new Vector3(.03f, 3.3f, .02f), tray, false, .004f); }
         // luminárias: a do fundo está queimada
         for (int k = 0; k < 2; k++) { var b = LampAt(root, new Vector3(0, k == 0 ? 4.7f : 3.9f + .7f * (s % 3 + 1), k == 0 ? 4.6f : 11.6f), new Color(1f, .94f, .85f), k == 0 ? 4.2f : 3.6f, 124, out var l, out var r); sec.lights.Add(l); sec.bulbs.Add(r); if (k == 1) { var lamp = Trigger<Lamp>(root, new Vector3(0, b.localPosition.y, 11.6f), new Vector3(1.2f, .8f, 1.2f)); lamp.s = sec; } }
         // painel de energia na parede da direita
@@ -95,6 +95,7 @@ public static partial class World {
         Sign(root, new Vector3(0, 4.2f, -.06f), 0, s); if (s % 8 < 4) Sign(root, new Vector3(0, 4.2f, RoomD + .06f), 180, s);
         Box(root, new Vector3(-6.38f, 2.55f, 2.7f), new Vector3(.05f, 1.1f, 3.5f), Mat(Dark, .3f), false); Text(Poster[s], root, new Vector3(-6.34f, 2.55f, 2.7f), Quaternion.Euler(0, -90, 0), .27f, Color.Lerp(sc, Color.white, .3f));
         var wood = Mat(Wood * 1.3f, .25f); var sp = new Vector3(-5.1f, 0, 9.6f); Cyl(root, sp + Vector3.up * .02f, sp + Vector3.up * .1f, .75f, wood); Cyl(root, sp + Vector3.up * .1f, sp + Vector3.up * .8f, .42f, Mat(sc * .45f, .5f)); Cyl(root, sp + Vector3.up * .8f, sp + Vector3.up * .88f, .75f, wood); var hit = new GameObject("Carretel"); hit.transform.SetParent(root, false); hit.transform.localPosition = sp + Vector3.up * .45f; hit.AddComponent<BoxCollider>().size = new Vector3(1.3f, .9f, 1.3f); Solid(hit);
+        Novelty(g, s, root);
         for (int k = 0; k < 2; k++) Box(root, new Vector3(-5.6f + k * .75f, .3f, 7.4f - k * .2f), new Vector3(.65f, .6f, .6f), Mat(new Color(.42f, .29f, .16f), .15f), true, .02f);
     }
 
@@ -157,9 +158,11 @@ public static partial class World {
     static readonly int[] DX = { 1, -1, 0, 0, 1, 1, -1, -1 }, DZ = { 0, 0, 1, -1, 1, -1, 1, -1 };
     static Vector3 Mid(int c) => new Vector3(-HX + (c % GX + .5f) * Cell, .06f, -HZ + (c / GX + .5f) * Cell);
     static int At(Vector3 p) => Mathf.Clamp((int)((p.z + HZ) / Cell), 0, GZ - 1) * GX + Mathf.Clamp((int)((p.x + HX) / Cell), 0, GX - 1);
-    static void Grid() {
-        fields.Clear(); wall = new bool[GX * GZ]; for (int c = 0; c < wall.Length; c++) { var m = Mid(c); foreach (var b in solids) if (b.min.y < 1.5f && m.x > b.min.x - .3f && m.x < b.max.x + .3f && m.z > b.min.z - .3f && m.z < b.max.z + .3f) { wall[c] = true; break; } foreach (var h in piles) if (!h.single && (m - h.at).sqrMagnitude < (h.R + .1f) * (h.R + .1f)) wall[c] = true; }
-    }
+    static bool Solid(int c) { var m = Mid(c); foreach (var b in solids) if (b.min.y < 1.5f && m.x > b.min.x - .3f && m.x < b.max.x + .3f && m.z > b.min.z - .3f && m.z < b.max.z + .3f) return true; foreach (var h in piles) if (!h.single && !h.gone && (m - h.at).sqrMagnitude < (h.R + .1f) * (h.R + .1f)) return true; return false; }
+    public static bool Blocked(Vector3 p) => wall[At(p)];
+    static void Grid() { fields.Clear(); wall = new bool[GX * GZ]; for (int c = 0; c < wall.Length; c++) wall[c] = Solid(c); }
+    /// O monte acabou (ou voltou): refaz só os quadradinhos em volta dele.
+    public static void Regrid(Pile h) { if (wall == null || h.single) return; fields.Clear(); for (float x = -h.R - 1; x <= h.R + 1; x += Cell) for (float z = -h.R - 1; z <= h.R + 1; z += Cell) { int c = At(h.at + new Vector3(x, 0, z)); wall[c] = Solid(c); } }
     static int Free(int c) { if (!wall[c]) return c; int best = c; float bd = 1e9f; var m = Mid(c); for (int i = 0; i < wall.Length; i++) if (!wall[i]) { float d = (Mid(i) - m).sqrMagnitude; if (d < bd) { bd = d; best = i; } } return best; }
     static bool Step(int c, int k, out int to) { int x = c % GX + DX[k], z = c / GX + DZ[k]; to = z * GX + x; if (x < 0 || z < 0 || x >= GX || z >= GZ || wall[to]) return false; return k < 4 || !wall[c + DX[k]] && !wall[c + DZ[k] * GX]; }
     static ushort[] Field(int goal) {

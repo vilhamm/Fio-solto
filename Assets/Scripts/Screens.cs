@@ -18,6 +18,9 @@ public partial class Game {
         else if (Input.GetKeyDown(KeyCode.Tab) && (screen == Screen2.None || screen == Screen2.Shop)) TabKey();
         else if (Input.GetKeyDown(KeyCode.C) && (screen == Screen2.None || screen == Screen2.Console)) Open(screen == Screen2.Console ? Screen2.None : Screen2.Console);
         else if (Input.GetKeyDown(KeyCode.N) && (screen == Screen2.None || screen == Screen2.Turno)) Open(screen == Screen2.Turno ? Screen2.None : Screen2.Turno);
+        else if (Input.GetKeyDown(KeyCode.I) && (screen == Screen2.None || screen == Screen2.Bag)) Open(screen == Screen2.Bag ? Screen2.None : Screen2.Bag);
+        else if (screen == Screen2.Bag) { for (int i = 1; i < 4; i++) if (Input.GetKeyDown(KeyCode.Alpha0 + i)) PickBag(i); }
+        else if (screen == Screen2.Ima) MagnetKeys();
         else if (screen == Screen2.Turno) { for (int i = 1; i < 5; i++) if (Input.GetKeyDown(KeyCode.Alpha0 + i)) PickRole(i); }
         else if (Input.GetKeyDown(KeyCode.M) && (screen == Screen2.None || screen == Screen2.Console)) { bool close = screen == Screen2.Console && conTab == 3; conTab = 3; Open(close ? Screen2.None : Screen2.Console); }
         if (Paused) return; if (Input.GetKeyDown(KeyCode.V)) Strike(); if (Input.GetKeyDown(KeyCode.B)) Swap3(); if (Input.GetKeyDown(KeyCode.G)) Sip(); if (Input.GetKeyDown(KeyCode.P)) SwapOrder(); if (carry > 0) { float tw = Input.mouseScrollDelta.y; if (tw != 0) Spin(tw > 0 ? -1 : 1); return; } if (Input.GetKeyDown(KeyCode.T)) { if (Has(U.Oculos)) { thermal = !thermal; Sound(700, .06f); } else Buzz("Os óculos de calor estão na vendinha."); } for (int i = 0; i < 7; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i)) { if (Owned(i)) tool = i; else Buzz("Essa ferramenta está na vendinha."); }

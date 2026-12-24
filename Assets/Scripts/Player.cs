@@ -2,6 +2,8 @@ using UnityEngine;
 
 public partial class Player : MonoBehaviour {
     CharacterController cc; public Camera cam; float pitch, vy, hold, step, bob, sway; public Interactable target; public float Progress { get; private set; }
+    /// Depois de uma tela: o clique que fechou não pode agir no mundo.
+    public void Calm() { calm = Time.time + .25f; needRelease = true; }
     float calm, shed; bool needRelease; // calm: clique duplo ao encaixar não arranca o cabo
     Interactable pressed; public Vehicle ride; public Transform hand; readonly GameObject[] tools = new GameObject[7]; public GameObject jet; float jetTurn;
 
@@ -57,8 +59,9 @@ public partial class Player : MonoBehaviour {
         bool off = Input.GetKeyDown(KeyCode.Q) || Input.GetMouseButtonDown(1);
         if (target is Port q1 && q1.plug && (Input.GetKeyDown(KeyCode.X) || (off && g.held.Count == 0 && g.carry == 0 && g.tool != 6))) { g.Detach(q1); needRelease = true; } else if (off) { g.Drop(); shed = .55f; }
         if (!Input.GetKey(KeyCode.Q) && !Input.GetMouseButton(1)) shed = 0; else if (shed > 0 && (shed -= dt) <= 0) g.DropAll(); // segurar Q larga tudo
+        if (g.carry > 0 && Input.GetKeyDown(KeyCode.X)) { g.StoreHand(); needRelease = true; }
         if (Input.GetKeyDown(KeyCode.F)) Leave();
-        if (Input.GetKeyDown(KeyCode.R)) { if (g.carry > 0) g.Spin(3); else if (g.tool == 4) g.magnet = (g.magnet + 1) % World.Rooms; else if (g.tool == 2) jetTurn = jetTurn == 0 ? 90 : 0; g.Sound(600, .05f); }
+        if (Input.GetKeyDown(KeyCode.R)) { if (g.carry > 0) g.Spin(3); else if (g.tool == 4) g.Open(Screen2.Ima); else if (g.tool == 2) jetTurn = jetTurn == 0 ? 90 : 0; g.Sound(600, .05f); }
         if (!ride) g.UseTool(eye, lmb, Input.GetMouseButtonDown(0));
         bool spray = g.tool == 2 && lmb && !ride && g.carry == 0; jet.SetActive(spray); if (spray) { float len = Up.JetLen[g.Lv(U.Jato)]; if (Physics.Raycast(eye.position, eye.forward, out var w, len, Mask, QueryTriggerInteraction.Ignore)) len = w.distance; jet.transform.localRotation = Quaternion.Euler(0, 0, jetTurn + Random.Range(-3f, 3f)); jet.transform.localScale = new Vector3(1, 1, len); }
     }

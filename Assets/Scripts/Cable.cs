@@ -165,7 +165,7 @@ public class Cable : MonoBehaviour {
             var pl = plugs[e]; var t = pl.transform; var q = End(e); if (!loose) q.y = Mathf.Max(Radius, q.y * transform.localScale.y); t.position = q;
             if (pl.port) { t.rotation = pl.port.transform.rotation; t.position = pl.port.transform.position - t.forward * Depth; }
             else if (pl.held) { if (Game.I.player) { t.rotation = (pl.by ? pl.by.eye : Game.I.player.eye).rotation * Quaternion.Euler(-35, 0, 0); t.position = q + t.forward * Tail; } }
-            else if (pl.riding || pl.parked) t.rotation = Quaternion.Euler(-60, 0, 0);
+            else if (pl.riding) t.rotation = Quaternion.Euler(-60, 0, 0);
             else { Vector3 d = e == 0 ? p[0] - p[1] : p[N - 1] - p[N - 2]; d.y = 0; if (d.sqrMagnitude > 1e-6f) t.rotation = Quaternion.LookRotation(d); if (q.y < .04f) t.position = new Vector3(q.x, .035f, q.z); }
         }
         for (int i = 0; i < 3; i++) if (knotModel[i] && knots > 0) { var q = p[4 + i * 2]; q.y = Mathf.Max(.05f, q.y * transform.localScale.y); knotModel[i].position = q; }

@@ -15,7 +15,7 @@ public abstract class Interactable : MonoBehaviour {
 public class Plug : Interactable {
     public Cable cable; public int end; public Port target, port; public bool held, riding, parked, used; public float at = -99, taut; /// Quem segura, quando não é o jogador deste computador.
     public Mate by;
-    public bool Pinned => held || port || riding || parked;
+    public bool Pinned => held || port || riding; // parked: entregue pelo teleférico, solta no chão da sala
     public Plug Other => cable.plugs[1 - end];
     public override string Prompt {
         get {
@@ -139,32 +139,28 @@ public class Crate : Interactable {
     int Stock => kind == 1 ? Game.I.data.unitStock : Game.I.data.acStock; int shown = -1;
     public GameObject model; public TextMesh count; void Update() { if (Stock == shown) return; shown = Stock; model.SetActive(shown > 0); count.text = "×" + shown; }
     public override bool Ready => Stock > 0 && Game.I.carry == 0;
-    public override string Prompt => (kind == 1 ? "Pegar um gerador (" : "Pegar um ventilador (") + Stock + ")";
+    public override string Prompt => "Guardar no inventário: " + Stock + (kind == 1 ? Stock == 1 ? " gerador" : " geradores" : Stock == 1 ? " ventilador" : " ventiladores");
     public override float Hold => .3f;
-    public override void Use() { if (kind == 1) Game.I.data.unitStock--; else Game.I.data.acStock--; Game.I.carry = kind; Game.I.Sound(300, .1f); Game.I.Say(kind == 1 ? "Ponha perto do quadro de luz de uma sala. [Q] devolve." : "Ponha soprando para os racks, no chão ou em cima deles. [Q] devolve."); }
+    public override void Use() => Game.I.Collect(kind);
 }
 public class Computer : Interactable {
     public bool console;
     public override string Prompt => console ? "Ver a central de operações" : "Abrir a vendinha";
     public override void Use() { Game.I.Open(console ? Screen2.Console : Screen2.Shop); }
 }
-public class Hopper : Interactable {
-    public Vector3 mouth;
-    public override bool Ready => Game.I.Has(U.Teleferico) && Game.I.held.Count > 0;
-    public override string Prompt => "Pôr " + Game.I.held.Count + (Game.I.held.Count == 1 ? " ponta" : " pontas") + " no teleférico"; public override float Hold => .3f;
-    public override void Use() { Game.I.LoadLift(this); }
-}
-/// Uma ponta viajando pelo trilho até a frente do rack.
+/// Uma ponta viajando pelo trilho até a sala dela, onde cai solta no chão.
 public class Rider : MonoBehaviour {
     public static readonly List<Rider> all = new List<Rider>(); void OnEnable() => all.Add(this); void OnDisable() => all.Remove(this);
-    public Plug plug; public List<Vector3> path; public float wait; int i; Vector3 pos;
+    public Plug plug; public List<Vector3> path; public float wait; int i; Vector3 pos; bool above;
+    /// A outra ponta do mesmo cabo ainda vem pelo trilho: espera, para uma não arrastar a outra para fora da sala.
+    bool PairLate { get { var o = plug.cable.plugs[1 - plug.end]; return o.riding && all.Exists(r => r.plug == o && !r.above); } }
     void Start() { pos = path[0]; }
     void Update() {
         if (Game.I.Frozen) return; if (wait > 0) { wait -= Time.deltaTime; return; }
         float go = Up.Cable[Game.I.Lv(U.Teleferico)] * Time.deltaTime;
-        while (go > 0 && i < path.Count - 1) { float d = Vector3.Distance(pos, path[i + 1]); if (d <= go) { pos = path[++i]; go -= d; } else { pos = Vector3.MoveTowards(pos, path[i + 1], go); go = 0; } }
+        while (go > 0 && i < path.Count - 1) { float d = Vector3.Distance(pos, path[i + 1]); if (d <= go) { pos = path[++i]; go -= d; if (i == path.Count - 2) { above = true; if (PairLate) { i--; break; } } } else { pos = Vector3.MoveTowards(pos, path[i + 1], go); go = 0; } }
         transform.position = pos; plug.cable.Pin(plug.end, pos + Vector3.down * .12f);
-        if (i >= path.Count - 1) { plug.riding = false; plug.parked = true; Destroy(gameObject); }
+        if (i >= path.Count - 1) { Game.I.Arrive(plug); Destroy(gameObject); }
     }
 }
 public class Vehicle : Interactable {
