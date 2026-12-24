@@ -54,7 +54,7 @@ public static partial class World {
     static void Sign(Transform parent, Vector3 pos, float yaw, int s) {
         var t = new GameObject("Placa").transform; t.SetParent(parent, false); t.localPosition = pos; t.localRotation = Quaternion.Euler(0, yaw, 0);
         Box(t, Vector3.zero, new Vector3(6.4f, 1.1f, .12f), Mat(Dark, .5f), false, .02f); Box(t, new Vector3(0, -.57f, 0), new Vector3(6.4f, .05f, .14f), Mat(Color.black, .5f, SecCol[s] * 2.2f), false, .008f); Icon(t, new Vector3(-2.6f, 0, -.1f), s);
-        Text(Room[s].ToUpper(), t, new Vector3(.35f, .14f, -.075f), Quaternion.identity, Room[s].Length > 13 ? .38f : Room[s].Length > 11 ? .44f : .52f, Color.white); Text("SALA " + (s + 1) + "  ·  " + Motto[s], t, new Vector3(.35f, -.33f, -.075f), Quaternion.identity, .2f, Color.Lerp(SecCol[s], Color.white, .45f));
+        var nome = Text(Room[s].ToUpper(), t, new Vector3(.35f, .14f, -.075f), Quaternion.identity, Room[s].Length > 13 ? .38f : Room[s].Length > 11 ? .44f : .52f, Color.white); Text("SALA " + (s + 1) + "  ·  " + Motto[s], t, new Vector3(.35f, -.33f, -.075f), Quaternion.identity, .2f, Color.Lerp(SecCol[s], Color.white, .45f)); Neon.Poe(t, nome, s, 6.62f, 1.36f);
     }
 
     static void MakeSector(Game g, int s) {

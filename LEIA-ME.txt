@@ -1,4 +1,14 @@
-﻿FIO SOLTO - versão 0.29 (monstros, névoa e lamparina)
+﻿FIO SOLTO - versão 0.30 (neon nas salas, Gordao novo e monstros bem escondidos)
+
+NOVO NA 0.30
+- Os monstros ficaram bem mais difíceis de ver. O Comprido e o Manequim ficam encolhidos, só em cantos ou atrás de alguma coisa, no lugar que menos aparece.
+- A Fiação agora se enterra nos montes de fios e deixa só o alto da cabeça de fora. Quando não há monte por perto, ela usa um canto.
+- De longe eles se misturam ao escuro, e os olhos só acendem de perto. A respiração continua sendo o melhor aviso.
+- Letreiros de neon: o nome de cada sala agora brilha através da névoa e dá para ler de longe, até uns 45 metros. Ele não aparece através de parede.
+  Sala fechada fica com o neon mais fraco, e sala sem energia pisca.
+- Gordao novo: rosto e barba refeitos, elmo com chifres, camiseta preta com desenho, bermuda 13 e tênis pretos.
+  O chefe Gordão ganhou o mesmo rosto e a barba, e continua de roupa branca de frigorífico.
+- Para jogar com amigos, todos precisam estar na versão 0.30.
 
 NOVO NA 0.29
 - Monstros: de vez em quando um deles fica escondido na névoa, atrás de alguma coisa ou num canto. São três: Comprido, Fiação e Manequim.

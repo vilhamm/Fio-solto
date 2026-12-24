@@ -19,7 +19,7 @@ public class PsxAjustes {
 
 /// Liga e desliga o estilo, troca os materiais e junta as luzes que os vértices usam.
 public static class Psx {
-    public const int Texto = 10, Gente = 11, Max = 24; public static bool On = true; public static PsxAjustes A = new PsxAjustes();
+    public const int Texto = 10, Gente = 11, Neon = 12, Max = 24; public static bool On = true; public static PsxAjustes A = new PsxAjustes();
     static readonly List<(Material m, Shader normal, Shader psx)> mats = new List<(Material, Shader, Shader)>(); static readonly Texture2D[] tex = new Texture2D[8]; static readonly float[] esc = { 1, .5f, .625f, 1 / .6f, 1, 1 / .64f, 2, 1 };
     public static readonly Color Fog = new Color(.010f, .012f, .016f);
 
@@ -101,13 +101,14 @@ public class PsxCam : MonoBehaviour {
     void OnDestroy() { if (low) low.Release(); if (high) high.Release(); Shader.SetGlobalFloat("_PsxGenteOn", 0); if (post) Destroy(post); }
     public void Apply() {
         if (!c) return; if (!kept) { kept = true; path = c.renderingPath; far = c.farClipPlane; back = c.backgroundColor; } var fx = GetComponent<Fx>(); if (fx) fx.enabled = !Psx.On;
-        if (!letters) { letters = new GameObject("Letras").AddComponent<Camera>(); letters.transform.SetParent(transform, false); letters.cullingMask = 1 << Psx.Texto; letters.clearFlags = CameraClearFlags.Depth; letters.renderingPath = RenderingPath.Forward; letters.allowHDR = letters.allowMSAA = false; letters.depth = c.depth + 1; letters.nearClipPlane = c.nearClipPlane;
+        if (!letters) { letters = new GameObject("Letras").AddComponent<Camera>(); letters.transform.SetParent(transform, false); letters.cullingMask = 1 << Psx.Texto | 1 << Psx.Neon; letters.clearFlags = CameraClearFlags.Depth; letters.renderingPath = RenderingPath.Forward; letters.allowHDR = letters.allowMSAA = false; letters.depth = c.depth + 1; letters.nearClipPlane = c.nearClipPlane;
             folk = new GameObject("Gente").AddComponent<Camera>(); folk.transform.SetParent(transform, false); folk.cullingMask = 1 << Psx.Gente; folk.clearFlags = CameraClearFlags.SolidColor; folk.backgroundColor = Color.clear; folk.renderingPath = RenderingPath.VertexLit; folk.allowMSAA = false; folk.allowHDR = true; folk.nearClipPlane = c.nearClipPlane; folk.enabled = false; }
-        letters.enabled = false; if (Psx.On) { c.renderingPath = RenderingPath.VertexLit; c.depthTextureMode = DepthTextureMode.None; Far(); c.cullingMask = ~(1 << Psx.Texto | 1 << Psx.Gente); c.backgroundColor = new Color(Psx.Fog.r, Psx.Fog.g, Psx.Fog.b, 0); }
+        letters.enabled = false; if (Psx.On) { c.renderingPath = RenderingPath.VertexLit; c.depthTextureMode = DepthTextureMode.None; Far(); c.cullingMask = ~(1 << Psx.Texto | 1 << Psx.Neon | 1 << Psx.Gente); c.backgroundColor = new Color(Psx.Fog.r, Psx.Fog.g, Psx.Fog.b, 0); }
         else { c.renderingPath = path; c.farClipPlane = far; c.cullingMask = ~0; c.backgroundColor = back; c.depthTextureMode = DepthTextureMode.Depth; Shader.SetGlobalVector("_PsxFog", Vector4.zero); }
     }
     /// O fim da vista acompanha a névoa, que muda com a lamparina.
-    void Far() { c.farClipPlane = letters.farClipPlane = folk.farClipPlane = Psx.A.neblina > .97f ? Mathf.Min(far, Psx.Longe + 1) : far; }
+    void Far() { c.farClipPlane = folk.farClipPlane = Psx.A.neblina > .97f ? Mathf.Min(far, Psx.Longe + 1) : far; letters.farClipPlane = Mathf.Max(c.farClipPlane, Neon.Alcance + 4); perto[Psx.Texto] = c.farClipPlane; letters.layerCullDistances = perto; } // só o neon passa da névoa
+    readonly float[] perto = new float[32];
     void OnPreCull() { if (Psx.On && kept && folk) Far(); }
     void OnPreRender() {
         Psx.Lights(c.transform.position, Psx.On ? c.farClipPlane : 20, false); int h = Psx.A.linhas, w = Mathf.Max(1, Mathf.RoundToInt(h * Screen.width / (float)Mathf.Max(1, Screen.height))); Psx.Push(w, h, Psx.On); if (!Psx.On) return;

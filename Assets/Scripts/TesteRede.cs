@@ -24,7 +24,7 @@ public partial class Game {
         }
     }
     IEnumerator VeLume(Mate m) { float t = Time.realtimeSinceStartup; while (m && m.lume && Time.realtimeSinceStartup - t < .45f) yield return null; Check(m && !m.lume, "o dono vê a visita apagar a lamparina"); }
-    IEnumerator PoeMonstro(int tipo, bool eu) { for (int k = 0; k < 60 && !Surge(vagas[0], tipo); k++) yield return null; if (!eu) { yield break; } yield return Rest(.4f); Chega(vagas[0], 2); }
+    IEnumerator PoeMonstro(int tipo, bool eu) { for (int k = 0; k < 150 && !Surge(vagas[0], tipo); k++) yield return null; if (!eu) { yield break; } yield return Rest(.4f); Chega(vagas[0], 2); }
     void Tell(string s) => Ask('z', w => w.Write(s));
     IEnumerator Until(Func<bool> ok, string what, float sec = 6) { float t = Time.realtimeSinceStartup; while (!ok() && Time.realtimeSinceStartup - t < sec) yield return null; bool k = ok(); Check(k, k ? what : what + "   [aviso: " + toast + " / na mão " + held.Count + " / rack com defeito " + string.Join(",", racks.FindAll(r => r.broken).ConvertAll(r => r.index)) + "]"); }
     /// O mundo daqui tem de ficar igual ao do dono da sala.
