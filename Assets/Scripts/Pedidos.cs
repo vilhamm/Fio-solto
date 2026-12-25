@@ -29,7 +29,7 @@ public partial class Game {
     }
     string OrderText() { var o = Ord; string n = o.need.ToString(); return o.kind == 1 ? "Ligar " + n + " cabos na sala " + World.Room[o.room] : o.kind == 2 ? "Limpar " + n + " sujeiras" : o.kind == 3 ? "Prender " + n + " cabos com velcro" : o.kind == 4 ? (o.need == 1 ? "Ligar 1 cabo de primeira" : "Ligar " + n + " cabos de primeira") : "Completar o rack " + racks[o.rack].Letter; }
     void TickOrders(float dt) {
-        if (test && !ordersInTest) return;
+        if (test && !ordersInTest || Calmo) return;
         if (!HasOrder) { if (Linked < 3 || Linked >= cables.Count) return; if ((orderIn -= dt) <= 0) NewOrder(); return; }
         Ord.t = Mathf.Max(0, Ord.t - dt); if (Ord.kind == 5) { Ord.got = Mathf.Clamp(Ord.need - RackLeft(racks[Ord.rack]), 0, Ord.need); if (racks[Ord.rack].Full) OrderDone(); }
         else if (Ord.kind == 1 && CablesLeftAny(Ord.room) == 0 || Ord.kind == 4 && Linked >= cables.Count) { data.order = null; orderIn = 10; }

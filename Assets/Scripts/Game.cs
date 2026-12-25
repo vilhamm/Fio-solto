@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum Screen2 { None, Menu, Shop, Console, Win, Knot, Repair, Room, Chat, Turno, Emote, Saves, Nome, Bag, Ima }
+public enum Screen2 { None, Menu, Shop, Console, Win, Knot, Repair, Room, Chat, Turno, Emote, Saves, Nome, Bag, Ima, Filme, Aviso }
 
 [Serializable] public class CableSave { public int id, cat, knots; public bool a, b, tied, loose, paid; }
 [Serializable] public class RackSave { public bool broken, ac, full; public int damage; }
@@ -20,7 +20,7 @@ public partial class Game : MonoBehaviour {
     public Screen2 screen = Screen2.Menu; bool test; float payT, saveT, slowT, flowT, flowS, incident = 420, coffeeT, coffeeCd, primeIn = 200, primeT; int prime = -1; double rate; bool[] rackFull = new bool[World.Rooms * World.PerRoom];
     readonly List<string> log = new List<string>(); AudioSource audioSrc, hum, water; readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
     public bool Paused => screen != Screen2.None; /// Com amigos na sala o mundo não para quando alguém abre um menu.
-    public bool Frozen => Paused && !Online && screen != Screen2.Chat && screen != Screen2.Emote;
+    public bool Frozen => Paused && !Online && screen != Screen2.Chat && screen != Screen2.Emote && screen != Screen2.Filme;
     /// Nível que já vale: o que está na área de entrega ainda não conta.
     public int Lv(U u) => data.up[(int)u] - pend[(int)u]; public bool Has(U u) => Lv(u) > 0;
 
@@ -64,7 +64,7 @@ public partial class Game : MonoBehaviour {
         if (data.order != null && (data.order.need < 1 || data.order.room < 0 || data.order.room >= World.Rooms || data.order.who < 0 || data.order.who >= Who.Length || data.order.kind == 5 && (data.order.rack < 0 || data.order.rack >= racks.Count))) data.order = null; data.machines ??= new List<MachineSave>(); data.parcels ??= new List<int>(); data.parcels.RemoveAll(p => p < 0 || !Up.All.ContainsKey((U)p) || !Boxed((U)p) || data.up[p] < 1); Pending(); Physics.SyncTransforms(); LoadMachines(); foreach (var r in racks) r.temp = Mathf.Min(50, r.Target); Homes();
     }
     void Save() {
-        if (test || Guest) return; data.cables.Clear(); foreach (var c in cables) if (c.loose || c.knots == 0) data.cables.Add(new CableSave { id = c.id, cat = c.cat, knots = c.knots, a = c.plugs[0].port, b = c.plugs[1].port, tied = c.tied, loose = c.loose, paid = c.paid });
+        if (test || Guest || Filmando) return; data.cables.Clear(); foreach (var c in cables) if (c.loose || c.knots == 0) data.cables.Add(new CableSave { id = c.id, cat = c.cat, knots = c.knots, a = c.plugs[0].port, b = c.plugs[1].port, tied = c.tied, loose = c.loose, paid = c.paid });
         data.racks.Clear(); foreach (var r in racks) data.racks.Add(new RackSave { broken = r.broken, damage = r.damage, full = rackFull[r.index] }); data.sectors.Clear(); foreach (var s in sectors) data.sectors.Add(new SectorSave { tripped = s.tripped, lamp = s.lampFixed }); data.dust.Clear(); foreach (var d in dust) data.dust.Add(d.amount);
         data.machines.Clear(); foreach (var m in machines) data.machines.Add(new MachineSave { kind = m.kind, lv = m.lv, x = m.transform.position.x, y = m.transform.position.y, z = m.transform.position.z, yaw = m.yaw });
         int had = data.bag.Count; if (!moving && (carry == 1 || carry == 2)) data.bag.Add(carry * 10 + carryLv); foreach (var m in mates) if (!m.moving && (m.carry == 1 || m.carry == 2)) data.bag.Add(m.carry * 10 + m.carryLv); data.when = DateTime.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture); PlayerPrefs.SetString(Key, JsonUtility.ToJson(data)); PlayerPrefs.Save(); data.bag.RemoveRange(had, data.bag.Count - had);
@@ -166,6 +166,7 @@ public partial class Game : MonoBehaviour {
     void Sip() { if (!Has(U.Cafe)) Buzz("A garrafa de café está na vendinha."); else if (coffeeCd > 0 && !Coffee && data.sips > 0) { data.sips--; if (Guest) Ask('s'); coffeeT = CoffeeLen(Lv(U.Cafe)); Sound(520, .25f); Say("Gole extra. " + (data.sips == 1 ? "Resta 1." : "Restam " + data.sips + ".")); } else if (coffeeCd > 0) Buzz("Passando outro café: " + Mathf.CeilToInt(coffeeCd) + " s."); else { coffeeT = CoffeeLen(Lv(U.Cafe)); coffeeCd = CoffeeWait(Lv(U.Cafe)); Sound(520, .25f); Say("Café coado. Agora vai."); } }
     /// Horário nobre: de tempos em tempos um setor aceso rende o dobro.
     void Prime(float dt) {
+        if (Calmo) return;
         if (prime >= 0) { if ((primeT -= dt) <= 0 || !sectors[prime].On) { prime = -1; primeIn = 240 - 40 * Lv(U.Radio); Recount(); } return; }
         if (!Has(U.Novela) || (primeIn -= dt) > 0) return; var on = sectors.FindAll(s => s.On && s.Cables > 0); if (on.Count == 0) { primeIn = 10; return; }
         prime = on[UnityEngine.Random.Range(0, on.Count)].index; primeT = 30 + 15 * Lv(U.Novela); Alert("Horário nobre na " + World.Room[prime] + ": rende o dobro por " + Mathf.RoundToInt(primeT) + " s."); Sound(1050, .4f); Recount();
@@ -235,7 +236,7 @@ public partial class Game : MonoBehaviour {
     public void Alert(string s) { Note(TimeSpan.FromSeconds(data.time).ToString(@"hh\:mm\:ss") + "   " + s); Everyone(() => Say(s)); }
     void Note(string s) { log.Insert(0, s); if (log.Count > 12) log.RemoveAt(12); if (Hosting) All(Pack('L', w => w.Write(s))); }
     public void Open(Screen2 s) { if (who) return; if (player && player.target is Computer && (s == Screen2.Shop || s == Screen2.Console)) Refill(); screen = s; if (s == Screen2.Room) roomPick = slot; RefreshCursor(); }
-    void RefreshCursor() { if (test) return; bool free = Paused && screen != Screen2.Chat; Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
+    void RefreshCursor() { if (test) return; bool free = Paused && screen != Screen2.Chat && screen != Screen2.Filme; Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
     public void Say(string s) { if (Told('T', w => w.Write(s))) return; toast = s; toastT = 4.5f; }
     public void Buzz(string s) { Sound(130, .14f); Say(s); }
     void Incident() {
@@ -246,18 +247,20 @@ public partial class Game : MonoBehaviour {
     // ---------- som ----------
     public void Sound(float hz, float len, float vol = .3f) {
         if (Told('S', w => { w.Write(hz); w.Write(len); w.Write(vol); })) return;
-        string k = hz + "/" + len; if (!clips.TryGetValue(k, out var c)) { int n = (int)(44100 * len); var d = new float[n]; for (int i = 0; i < n; i++) { float t = i / 44100f, e = Mathf.Min(1, i / 200f) * Mathf.Pow(1 - i / (float)n, 2); d[i] = e * (Mathf.Sin(6.2832f * hz * t) + .3f * Mathf.Sin(12.566f * hz * t)) * .6f; } c = AudioClip.Create(k, n, 1, 44100, false); c.SetData(d, 0); clips[k] = c; } audioSrc.PlayOneShot(c, vol);
+        string k = hz + "/" + len; if (!clips.TryGetValue(k, out var c)) { int n = (int)(44100 * len); var d = new float[n]; for (int i = 0; i < n; i++) { float t = i / 44100f, e = Mathf.Min(1, i / 200f) * Mathf.Pow(1 - i / (float)n, 2); d[i] = e * (Mathf.Sin(6.2832f * hz * t) + .3f * Mathf.Sin(12.566f * hz * t)) * .6f; } c = AudioClip.Create(k, n, 1, 44100, false); c.SetData(d, 0); clips[k] = c; } Toca(c, vol);
     }
     AudioClip Noise(string name, float sec, float low, float hz) { int n = (int)(44100 * sec), f = 4000; var a = new float[n + f]; var r = new System.Random(3); float y = 0; for (int i = 0; i < n + f; i++) { y += ((float)r.NextDouble() * 2 - 1 - y) * low; a[i] = y; } var d = new float[n]; for (int i = 0; i < n; i++) { float k = Mathf.Min(1, i / (float)f); d[i] = Mathf.Lerp(a[n + (i < f ? i : 0)], a[i], k) + (hz > 0 ? .05f * Mathf.Sin(6.28318f * hz * i / 44100f) + .03f * Mathf.Sin(6.28318f * hz * 2 * i / 44100f) : 0); } var c = AudioClip.Create(name, n, 1, 44100, false); c.SetData(d, 0); return c; }
     void Ambience() { hum = gameObject.AddComponent<AudioSource>(); hum.clip = Noise("zumbido", 4, .02f, 60); hum.loop = true; hum.volume = .18f; hum.Play(); water = gameObject.AddComponent<AudioSource>(); water.clip = Noise("jato", 2, .7f, 0); water.loop = true; water.volume = .14f; clips["passo"] = StepClip(); }
     AudioClip StepClip() { int n = 5000; var d = new float[n]; var r = new System.Random(8); float y = 0; for (int i = 0; i < n; i++) { y += ((float)r.NextDouble() * 2 - 1 - y) * .12f; d[i] = y * Mathf.Exp(-i / 900f) * 1.6f; } var c = AudioClip.Create("passo", n, 1, 44100, false); c.SetData(d, 0); return c; }
-    public void Step() => audioSrc.PlayOneShot(clips["passo"], .5f);
+    public void Step() => Toca(clips["passo"], .5f);
+    /// Todo som curto passa por aqui; quando o filme é gravado, fica anotado.
+    void Toca(AudioClip c, float v) { audioSrc.PlayOneShot(c, v); Anota(c, null, v); }
 
     void Update() {
-        Net(); Discos(); if (!test) TickNews(); float dt = Time.deltaTime; TickLamparina(dt); toastT -= dt; popT -= dt; Keys(); if (winSoon) { winSoon = false; Open(Screen2.Win); }
+        Net(); Discos(); if (!test) TickNews(); float dt = Time.deltaTime; TickLamparina(dt); toastT -= dt; popT -= dt; Keys(); TickFilme(dt); TickTutorial(dt); if (winSoon) { winSoon = false; Open(Screen2.Win); }
         bool wet = player.jet.activeSelf; if (wet != water.isPlaying) { if (wet) water.Play(); else water.Stop(); }
-        if (screen == Screen2.Knot) TickKnot(); if (Online || screen != Screen2.Menu && screen != Screen2.Room && screen != Screen2.Win && screen != Screen2.Saves && screen != Screen2.Nome) { data.time += dt; data.bytes += rate * dt; data.total += rate * dt; }
-        if (!Frozen) { coffeeT -= dt; coffeeCd -= dt; crowd = true; TickFuncoes(dt); TickLift(dt); TickTricks(dt); TickNovos(dt); if (Guest) { flowT -= dt; primeT -= dt; if (HasOrder) Ord.t = Mathf.Max(0, Ord.t - dt); } else { Prime(dt); TickOrders(dt); } if (!Guest && flowT > 0 && (flowT -= dt) <= 0) { flowS -= .02f; if (flowS < .005f) flowS = flowT = 0; else flowT = 1.5f; Recount(); } foreach (var h in World.piles) if (h.t && h.k != h.goal) { h.k = Mathf.MoveTowards(h.k, h.goal, dt * .25f); h.t.localScale = new Vector3(1, Mathf.Max(h.k, .01f), 1); bool see = h.k > .012f; if (h.t.gameObject.activeSelf != see) h.t.gameObject.SetActive(see); } if (!Guest) { foreach (var r in racks) r.Tick(dt); Overload(dt); incident -= dt; if (incident <= 0 && !test) Incident(); } crowd = false; }
+        if (screen == Screen2.Knot) TickKnot(); if (Online || screen != Screen2.Menu && screen != Screen2.Room && screen != Screen2.Win && screen != Screen2.Saves && screen != Screen2.Nome && screen != Screen2.Filme) { data.time += dt; data.bytes += rate * dt; data.total += rate * dt; }
+        if (!Frozen) { coffeeT -= dt; coffeeCd -= dt; crowd = true; TickFuncoes(dt); TickLift(dt); TickTricks(dt); TickNovos(dt); if (Guest) { flowT -= dt; primeT -= dt; if (HasOrder) Ord.t = Mathf.Max(0, Ord.t - dt); } else { Prime(dt); TickOrders(dt); } if (!Guest && flowT > 0 && (flowT -= dt) <= 0) { flowS -= .02f; if (flowS < .005f) flowS = flowT = 0; else flowT = 1.5f; Recount(); } foreach (var h in World.piles) if (h.t && h.k != h.goal) { h.k = Mathf.MoveTowards(h.k, h.goal, dt * .25f); h.t.localScale = new Vector3(1, Mathf.Max(h.k, .01f), 1); bool see = h.k > .012f; if (h.t.gameObject.activeSelf != see) h.t.gameObject.SetActive(see); } if (!Guest) { foreach (var r in racks) r.Tick(dt); Overload(dt); if (!Calmo) incident -= dt; if (incident <= 0 && !test) Incident(); } crowd = false; }
         slowT += dt; if (slowT > .5f) { slowT = 0; foreach (var r in racks) r.Refresh(); foreach (var s in sectors) s.Refresh(); foreach (var r in racks) r.near = (r.transform.position - player.transform.position).sqrMagnitude < 260; foreach (var p in ports) p.Show(); Recount(); Shadows(); Knots(); var eye = player.cam.transform.position; foreach (var c in cables) c.Near(eye); foreach (var r in racks) r.labels.SetActive((r.transform.position - eye).sqrMagnitude < 170); } saveT += dt; if (saveT > 20) { saveT = 0; Save(); }
         if (!Guest) { Slip(); foreach (var m in mates) As(m, Slip); foreach (var m in cargas.Values) if (m && m.held.Count > 0) As(m, Slip); } Guides(); PortLights();
     }
@@ -284,7 +287,7 @@ public partial class Game : MonoBehaviour {
     }
     static Mesh arrow; static Mesh Arrow { get { if (arrow) return arrow; arrow = new Mesh { vertices = new[] { new Vector3(-.5f, 0, -.3f), new Vector3(0, 0, .3f), new Vector3(.5f, 0, -.3f), new Vector3(0, 0, -.02f) }, triangles = new[] { 0, 1, 3, 3, 1, 2 } }; arrow.RecalculateNormals(); arrow.RecalculateBounds(); return arrow; } }
     void Guides() {
-        used = 0; Beads(); FussGuides(); MachineGuides(); TrickGuides(); NovosGuias();
+        used = 0; Beads(); FussGuides(); MachineGuides(); TrickGuides(); NovosGuias(); TutorialGuias();
         int luz = Lv(U.Vaga), sin = luz < 2 ? 0 : luz, sc = Lv(U.Giz) > 1 ? 3 : Lv(U.Giz); var seen = new HashSet<Rack>(); var went = new HashSet<Rack>(); float pulse = .75f + .25f * Mathf.Sin(Time.time * 5);
         for (int i = held.Count - 1; i >= 0; i--) {
             var p = held[i].target; var c = World.SecCol[p.rack.sector]; Vector3 at = p.transform.position, up = Vector3.up, side = p.transform.right, face = p.rack.Out; var turn = p.transform.rotation; bool main = i == held.Count - 1;

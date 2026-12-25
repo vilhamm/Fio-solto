@@ -7,7 +7,7 @@ public partial class Game {
     string toast = "", pop = ""; float toastT, popT; int area, conTab, conSector; U pick = U.Bota; readonly Dictionary<int, GUIStyle> styles = new Dictionary<int, GUIStyle>(); float W; const float H = 1080;
 
     void Keys() {
-        CountFps(); if (swapTo >= 0) return;
+        CountFps(); if (swapTo >= 0 || Filmando) return;
         if (screen == Screen2.Chat) { if (!Input.GetKey(KeyCode.Return) && !Input.GetKey(KeyCode.KeypadEnter)) chatArm = true; if (Input.GetKeyDown(KeyCode.Escape)) { typing = ""; CloseChat(); } return; }
         if (screen == Screen2.Emote) { if (Input.GetKeyDown(KeyCode.Escape)) Open(Screen2.None); else if (Input.GetKeyDown(KeyCode.Z)) { if (emLast > 0) PlayEmote(emLast); else Open(Screen2.None); } else EmoteKeys(); return; }
         if (screen == Screen2.None && Input.GetKeyDown(KeyCode.Z)) { Wheel(); return; }

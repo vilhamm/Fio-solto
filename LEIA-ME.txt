@@ -1,4 +1,12 @@
-﻿FIO SOLTO - versão 0.30 (neon nas salas, Gordao novo e monstros bem escondidos)
+﻿FIO SOLTO - versão 0.31 (vídeo de abertura e tutorial)
+
+NOVO NA 0.31
+- Vídeo de abertura: na primeira vez que você joga, a Dona Cida mostra o serviço, a vendinha e o que pode dar errado. Segure Espaço para pular.
+- Tutorial em 7 passos: um bilhete diz o que fazer agora e setas amarelas no chão levam até lá, do primeiro cabo até a primeira compra. Segure Backspace para pular.
+- Nenhum evento aleatório acontece enquanto o tutorial está aberto. No fim, o papel "Fique esperto!" explica pedidos, emergências, racks, o chefe Gordão, os monstros e as metas.
+- Quem já tem progresso não é obrigado a ver: o botão "tutorial", no menu, mostra tudo de novo e devolve o jogo como estava.
+- Quem começa jogando com amigos vê só o papel.
+- Para jogar com amigos, todos precisam estar na versão 0.31.
 
 NOVO NA 0.30
 - Os monstros ficaram bem mais difíceis de ver. O Comprido e o Manequim ficam encolhidos, só em cantos ou atrás de alguma coisa, no lugar que menos aparece.

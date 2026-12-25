@@ -176,7 +176,7 @@ public partial class Game {
     void TrickLocal(float dt) {
         if (newT > 0 && !Paused) newT -= dt; inRoom = -1; for (int s = 0; s < World.Rooms; s++) if (Inside(s, player.transform.position)) inRoom = s;
         if (inRoom >= 0 && !test && !Paused && sectors[inRoom].open && newT <= 0 && IsNew(inRoom)) { ShowCard(inRoom); PlayerPrefs.SetInt(SeenKey, PlayerPrefs.GetInt(SeenKey, 0) | 1 << inRoom); }
-        var k = tricks[10]; if (k.a == 1) { int n = (int)(k.t / Pulse10); if (n != lastBeat) { lastBeat = n; int[] nota = { 262, 330, 392, 330, 294, 349, 440, 392 }; audioSrc.PlayOneShot(Bip(nota[n & 7]), .12f); audioSrc.PlayOneShot(Bip(n % 2 == 0 ? 65 : 98), .22f); } }
+        var k = tricks[10]; if (k.a == 1) { int n = (int)(k.t / Pulse10); if (n != lastBeat) { lastBeat = n; int[] nota = { 262, 330, 392, 330, 294, 349, 440, 392 }; Toca(Bip(nota[n & 7]), .12f); Toca(Bip(n % 2 == 0 ? 65 : 98), .22f); } }
     }
     readonly Dictionary<int, AudioClip> bips = new Dictionary<int, AudioClip>(); AudioClip Bip(int hz) { if (bips.TryGetValue(hz, out var c)) return c; int n = 9000; var d = new float[n]; for (int i = 0; i < n; i++) d[i] = Mathf.Sin(6.28318f * hz * i / 44100f) * Mathf.Exp(-i / 2200f) * Mathf.Min(1, i / 80f); c = AudioClip.Create("bip" + hz, n, 1, 44100, false); c.SetData(d, 0); return bips[hz] = c; }
     /// Uma linha sobre como a novidade está agora.
@@ -200,6 +200,7 @@ public partial class Game {
     /// O que mostrar: a novidade da sala onde estou, ou a que está valendo no galpão todo.
     int TrickShown { get { foreach (int s in new[] { 7, 8, 6, 10 }) if (tricks[s].a == 1 && sectors[s].open) return s; if (tricks[2].b > 0) return 2; if (inRoom >= 0 && sectors[inRoom].open) return inRoom; if (tricks[1].a == 2) return 1; if (tricks[4].a == 1) return 4; if (tricks[0].a == 1) return 0; return -1; } }
     void TrickHud() {
+        if (Aprendendo) return;
         if (Paused) return; int s = TrickShown; if (s >= 0 && carry == 0) {
             string line = TrickLine(s, out float v, out var c); int todo = Mathf.Min(6, Todo().Count); float y = (todo > 0 ? 106 + todo * 34 : 26); var r = new Rect(26, y, 446, v >= 0 ? 104 : 88); Sheet(r, "cartolina", 1, .45f); Fill(new Rect(r.x, r.y, 10, r.height), World.SecCol[s] * .9f); T(new Rect(r.x + 24, r.y + 6, 400, 36), Novo[s].name + "  ·  " + World.Room[s], 25, Tinta, TextAnchor.MiddleLeft, 2); T(new Rect(r.x + 24, r.y + 42, 410, 34), line, 23, v >= 0 && c == Verm ? Verm : Tinta, TextAnchor.MiddleLeft, 0); if (v >= 0) Bar(new Rect(r.x + 24, r.y + 82, r.width - 48, 10), Mathf.Clamp01(v), c, Hx(0x7a5a18, .35f));
         }

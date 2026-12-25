@@ -56,7 +56,7 @@ public partial class Game {
     }
     void Decide(float dt) {
         if (!ChefeAqui) {
-            if (test && !chefeNoTeste || data.won) return; if ((chIn -= dt) > 0) return; if (Linked < ChefeDesde || ev != null || cables.Count - Linked < 12 || !ChamaChefe()) chIn = 20; return;
+            if (test && !chefeNoTeste || data.won || Calmo) return; if ((chIn -= dt) > 0) return; if (Linked < ChefeDesde || ev != null || cables.Count - Linked < 12 || !ChamaChefe()) chIn = 20; return;
         }
         if (ev == null) evIn = Mathf.Max(evIn, 30); chAto -= dt; if (chE == Ch.Cai) { if (chAto <= 0) { chE = Ch.Fora; chPlug = null; } return; }
         // a kombi vale três golpes

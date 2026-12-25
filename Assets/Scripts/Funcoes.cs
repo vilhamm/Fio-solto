@@ -103,7 +103,7 @@ public partial class Game {
     }
     void FussLate() { int k = ev.kind; ev = null; evIn = UnityEngine.Random.Range(330f, 520f); Everyone(() => { Say(k == 4 ? "O prazo da encomenda acabou. Fica para a próxima." : "O prazo acabou, sem prêmio. O serviço continua lá para quem quiser fazer."); Sound(200, .4f); }); }
     void TickFuncoes(float dt) {
-        if (Guest) { dayT = Mathf.Max(0, dayT - dt); if (ev != null) ev.t = Mathf.Max(0, ev.t - dt); return; } if (test && !funcInTest) return;
+        if (Guest) { dayT = Mathf.Max(0, dayT - dt); if (ev != null) ev.t = Mathf.Max(0, ev.t - dt); return; } if (test && !funcInTest || Calmo) return;
         if ((dayT -= dt) <= 0) CloseDay(); if (ev == null) { if ((evIn -= dt) <= 0) { if (Linked < FussFrom) evIn = 15; else StartFuss(); } return; }
         float t0 = ev.t; ev.t -= dt; if (ev.t < 10 && Mathf.CeilToInt(t0) != Mathf.CeilToInt(ev.t)) Everyone(() => Sound(880, .07f, .2f));
         if (ev.kind == 4) { if (ev.holder > 0) { var d = Where(ev.holder) - Goal4(ev.room); if (Mathf.Abs(d.y) < 1.5f) d.y = 0; if (d.sqrMagnitude < 5) { FussDone(); return; } } } else if (FussGot == ev.at.Count) { FussDone(); return; } if (ev.t <= 0) FussLate();

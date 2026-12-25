@@ -52,7 +52,7 @@ public partial class Game {
         if (!Guest) Assombra(dt); foreach (var v in vagas) Mostra(v, dt); TickSusto(dt);
     }
     void Assombra(float dt) {
-        if (test && !monstroNoTeste || data.won) return; int n = 0; foreach (var v in vagas) if (v.e != Mo.Nada) n++;
+        if (test && !monstroNoTeste || data.won || Calmo) return; int n = 0; foreach (var v in vagas) if (v.e != Mo.Nada) n++;
         if ((moIn -= dt) <= 0) { if (n >= MonstrosMax) moIn = 20; else foreach (var v in vagas) if (v.e == Mo.Nada) { moIn = Surge(v) ? UnityEngine.Random.Range(80f, 170f) : .4f; break; } }
         foreach (var v in vagas) {
             if (v.e == Mo.Nada) continue; if (v.e == Mo.Susto) { if ((v.t -= dt) <= 0) { v.e = Mo.Nada; moIn = Mathf.Max(moIn, UnityEngine.Random.Range(50f, 110f)); } continue; }
@@ -66,7 +66,7 @@ public partial class Game {
         if (v.m && v.m.tipo != v.tipo) { Destroy(v.m.gameObject); v.m = null; } if (!v.m) { v.m = Monstro.Faz(v.tipo, null); v.m.Respira(Bafo()); v.ini = Vector3.one * 999; }
         if ((v.ini - v.pos).sqrMagnitude > .01f) { v.ini = v.pos; v.m.transform.SetPositionAndRotation(v.pos, Quaternion.Euler(0, v.yaw, 0)); v.alto = Mathf.Clamp((Teto(v.pos) - .05f) / Monstro.Altura[v.tipo], .6f, 1); v.m.transform.localScale = new Vector3(1, v.alto, 1); }
         var cam = player.cam.transform.position; if (v.e == Mo.Espreita) { v.visto = v.vez; float d = (cam - v.pos).magnitude, olho = Mathf.Repeat(Time.time + v.tipo * 1.7f, 6.3f) < .16f ? 0 : Mathf.Lerp(.7f, 0, Mathf.InverseLerp(2.8f, 5, d)); var h = Monte(v.pos); float desce = h != null ? Monstro.Altura[1] * v.alto - h.peak * h.k - .24f : v.pos.y > 1 ? 0 : Agacha[v.tipo]; v.m.transform.position = v.pos + Vector3.down * desce; v.m.Espreita(cam, dt); if (h != null) v.m.Vulto(.8f, olho, 0); else v.m.Vulto(v.tipo == 2 ? .30f : .36f, olho, Mathf.Lerp(.05f, .6f, Mathf.InverseLerp(2.6f, 6.5f, d))); return; }
-        if (v.visto != v.vez) { v.visto = v.vez; if (v.alvo == MyId) Assusta(v.tipo); else { float d = (cam - v.pos).magnitude; if (d < 28) audioSrc.PlayOneShot(Grito(v.tipo), .55f * (1 - d / 28)); } v.t = Guest ? SustoDura : v.t; }
+        if (v.visto != v.vez) { v.visto = v.vez; if (v.alvo == MyId) Assusta(v.tipo); else { float d = (cam - v.pos).magnitude; if (d < 28) Toca(Grito(v.tipo), .55f * (1 - d / 28)); } v.t = Guest ? SustoDura : v.t; }
         bool meu = v.alvo == MyId && susto; if (v.m.gameObject.activeSelf == meu) v.m.gameObject.SetActive(!meu); if (meu) return; // quem assiste vê o bote no outro
         var to = Tem(v.alvo) ? Onde(v.alvo) : v.pos; to.y = v.pos.y; var dir = to - v.pos; if (dir.magnitude > .8f) { var at = Vector3.MoveTowards(v.m.transform.position, to - dir.normalized * .75f, dt * 9); v.m.transform.position = at; } if (dir.sqrMagnitude > .01f) v.m.transform.rotation = Quaternion.LookRotation(dir); v.m.Luz(.9f, 1.4f); v.m.Bote(1, .5f);
     }
@@ -74,7 +74,7 @@ public partial class Game {
     // ---------- o susto em quem chegou perto ----------
     Monstro susto; Light sustoLuz; float sustoT = -1;
     void Assusta(int tipo) {
-        audioSrc.PlayOneShot(Grito(tipo), .85f); if (screen != Screen2.None && screen != Screen2.Chat) return; SoltaSusto(); if (player.Dancing) player.StopDance(); Sopra(1.7f); sustoT = 0; susto = Monstro.Faz(tipo, player.cam.transform); susto.name = "Susto"; susto.Luz(1.15f, 1.6f);
+        Toca(Grito(tipo), .85f); if (screen != Screen2.None && screen != Screen2.Chat && screen != Screen2.Filme) return; SoltaSusto(); if (player.Dancing) player.StopDance(); Sopra(1.7f); sustoT = 0; susto = Monstro.Faz(tipo, player.cam.transform); susto.name = "Susto"; susto.Luz(1.15f, 1.6f);
         sustoLuz = new GameObject("Luz do susto").AddComponent<Light>(); sustoLuz.transform.SetParent(player.cam.transform, false); sustoLuz.transform.localPosition = new Vector3(.25f, -.45f, 0); sustoLuz.type = LightType.Point; sustoLuz.range = 2.6f; sustoLuz.intensity = 3.2f; sustoLuz.color = tipo == 1 ? new Color(1, .55f, .45f) : new Color(.85f, .92f, 1); sustoLuz.shadows = LightShadows.None; Psx.Lights(player.cam.transform.position, 12, true); Avanca();
     }
     void SoltaSusto() { if (susto) Destroy(susto.gameObject); if (sustoLuz) Destroy(sustoLuz.gameObject); susto = null; sustoLuz = null; sustoT = -1; Psx.Aperto = 0; }

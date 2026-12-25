@@ -9,6 +9,7 @@ public partial class Game {
     /// Uma lufada apaga a chama por um instante; ela volta sozinha.
     void Sopra(float s) => sopro = Time.time + s;
     void TickLamparina(float dt) {
+        if (Filmando) { Psx.Extra = filmNevoa; if (minha) minha.gameObject.SetActive(false); return; }
         bool on = Lume > 0; Psx.Extra = Mathf.MoveTowards(Psx.Extra, on ? LumeNevoa[Lv(U.Lamparina)] : 0, dt * (on ? 9 : 22)); bool mao = on && player.hand.gameObject.activeInHierarchy && carry == 0;
         if (on && !minha) minha = Lampada.Faz(player.eye, new Vector3(-.42f, -.31f, .70f), .85f); if (minha) { bool ver = on && !(player.me && player.me.gameObject.activeSelf); if (minha.gameObject.activeSelf != ver) minha.gameObject.SetActive(ver); minha.Corpo(mao); }
     }
